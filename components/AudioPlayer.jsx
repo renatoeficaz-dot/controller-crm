@@ -5,7 +5,8 @@ import { useRef, useState } from "react";
 const VELOCIDADES = [1, 1.5, 2];
 
 // Player de áudio com velocidade (1x / 1,5x / 2x) e botão de baixar — o player nativo do navegador esconde as duas coisas quando é estreito.
-export default function AudioPlayer({ src, nome, className = "" }) {
+// semDownload: sem botão de baixar, sem "Baixar" no menu do player e sem clique direito (chat interno).
+export default function AudioPlayer({ src, nome, className = "", semDownload = false }) {
   const ref = useRef(null);
   const [vel, setVel] = useState(1);
 
@@ -21,6 +22,8 @@ export default function AudioPlayer({ src, nome, className = "" }) {
         ref={ref}
         controls
         preload="metadata"
+        controlsList={semDownload ? "nodownload noplaybackrate" : undefined}
+        onContextMenu={semDownload ? (e) => e.preventDefault() : undefined}
         src={src}
         onPlay={(e) => { e.currentTarget.playbackRate = vel; }}
         className="max-w-[200px] h-9"
@@ -33,14 +36,16 @@ export default function AudioPlayer({ src, nome, className = "" }) {
       >
         {vel}x
       </button>
-      <a
-        href={src}
-        download={nome || "audio"}
-        title="Baixar o áudio"
-        className="shrink-0 text-slate-400 hover:text-emerald-600 text-sm leading-none px-1"
-      >
-        ⬇
-      </a>
+      {!semDownload && (
+        <a
+          href={src}
+          download={nome || "audio"}
+          title="Baixar o áudio"
+          className="shrink-0 text-slate-400 hover:text-emerald-600 text-sm leading-none px-1"
+        >
+          ⬇
+        </a>
+      )}
     </div>
   );
 }

@@ -152,8 +152,8 @@ function Anexo({ m }) {
       </a>
     );
   }
-  if (m.mediaKind === "audio") {
-    return <AudioPlayer src={m.mediaUrl} nome={m.mediaNome || "audio"} className="mt-1" />;
+  if (m.mediaKind === "audio" || String(m.mediaMime || "").startsWith("audio/") || /\.(mp3|ogg|oga|opus|m4a|wav|webm|aac|amr)$/i.test(m.mediaNome || "")) {
+    return <AudioPlayer src={m.mediaUrl} nome={m.mediaNome || "audio"} className="mt-1" semDownload />;
   }
   return (
     <a
