@@ -58,6 +58,14 @@ export default function TarefaBarra({ tasks, onChanged, onCriar }) {
     await patch({ dueDate: base.toISOString() });
   }
 
+  // Adiar N horas: a partir do horário da tarefa; se já venceu, a partir de agora.
+  async function adiarHoras(h) {
+    setAdiarAberto(false);
+    const base = new Date(Math.max(new Date(dt).getTime(), Date.now()));
+    base.setTime(base.getTime() + h * 3600e3);
+    await patch({ dueDate: base.toISOString() });
+  }
+
   // Adiar para amanhã num horário fixo (9h ou 19h).
   async function adiarAmanha(h, offset = 1) {
     setAdiarAberto(false);
@@ -157,7 +165,13 @@ export default function TarefaBarra({ tasks, onChanged, onCriar }) {
               <>
                 <span className="fixed inset-0 z-30" onClick={() => setAdiarAberto(false)} />
                 <span className="absolute left-0 bottom-6 z-40 bg-white border border-slate-200 rounded-lg shadow-lg py-1 min-w-[96px]">
-                  {new Date().getHours() < 18 && <button type="button" onClick={() => adiarAmanha(18, 0)} className="block w-full text-left px-3 py-1 text-[11px] text-slate-700 hover:bg-slate-50 whitespace-nowrap">Hoje 18:00</button>}
+                  {[1, 2, 3].map((h) => (
+                    <button key={`h${h}`} type="button" onClick={() => adiarHoras(h)} className="block w-full text-left px-3 py-1 text-[11px] text-slate-700 hover:bg-slate-50 whitespace-nowrap">
+                      {h} hora{h > 1 ? "s" : ""}
+                    </button>
+                  ))}
+                  <span className="block border-t border-slate-100 my-1" />
+                  {new Date().getHours() < 18 &&<button type="button" onClick={() => adiarAmanha(18, 0)} className="block w-full text-left px-3 py-1 text-[11px] text-slate-700 hover:bg-slate-50 whitespace-nowrap">Hoje 18:00</button>}
                   <button type="button" onClick={() => adiarAmanha(9)} className="block w-full text-left px-3 py-1 text-[11px] text-slate-700 hover:bg-slate-50 whitespace-nowrap">Amanhã 09:00</button>
                   <button type="button" onClick={() => adiarAmanha(18)} className="block w-full text-left px-3 py-1 text-[11px] text-slate-700 hover:bg-slate-50 whitespace-nowrap">Amanhã 18:00</button>
                   {[1, 2, 3].map((d) => (
