@@ -95,7 +95,21 @@ export default function TaskReminderWatcher() {
   return (
     <>
       {avisos.length > 0 && (
-        <div className="fixed bottom-4 right-4 z-[80] flex flex-col gap-2 max-w-xs">
+        <div className="fixed bottom-4 right-4 z-[80] flex flex-col gap-2 max-w-xs w-80 max-h-[calc(100vh-2rem)]">
+          {avisos.length > 1 && (
+            <div className="bg-slate-900 text-white rounded-xl shadow-lg px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+              <span className="text-xs text-slate-300">{avisos.length} avisos de tarefa</span>
+              <button
+                type="button"
+                onClick={() => setAvisos([])}
+                className="text-xs font-semibold text-amber-300 hover:text-amber-200 whitespace-nowrap"
+                title="Fecha todos os avisos (as tarefas continuam abertas)"
+              >
+                Limpar todos ×
+              </button>
+            </div>
+          )}
+          <div className="flex flex-col gap-2 overflow-y-auto min-h-0">
           {avisos.map((a) => (
             <div key={a.id} className="bg-slate-800 text-white rounded-xl shadow-lg px-3.5 py-3 flex items-start gap-2.5">
               <Icone nome="alerta" className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
@@ -121,6 +135,7 @@ export default function TaskReminderWatcher() {
               </div>
             </div>
           ))}
+          </div>
         </div>
       )}
       {contatoAberto && (
