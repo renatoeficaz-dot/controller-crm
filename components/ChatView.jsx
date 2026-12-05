@@ -15,6 +15,7 @@ import Icone from "@/components/Icones";
 import AgendarMensagemModal from "./AgendarMensagemModal";
 import VideoChamadaCall from "./VideoChamadaCall";
 import TarefaBarra from "./TarefaBarra";
+import NotaChat from "./NotaChat";
 import LigarHasos from "./LigarHasos";
 import { pressLongo } from "./pressLongo";
 import RenovacaoRapida from "./RenovacaoRapida";
@@ -1934,6 +1935,7 @@ export default function ChatView() {
                 <p className="text-xs text-slate-600 mt-1.5 whitespace-pre-line">{resumoIa}</p>
               </div>
             )}
+            <NotaChat contactId={selectedId} />
             <div className="flex-1 overflow-y-auto thin-scroll p-4 space-y-2" onWheel={() => { userRolouRef.current = true; }} onTouchMove={() => { userRolouRef.current = true; }}>
               {timeline.length > limiteTl && (
                 <button type="button" onClick={() => setLimiteTl((n) => n + 80)} className="mx-auto block text-xs text-sky-600 hover:text-sky-700 bg-white border border-slate-200 rounded-full px-3 py-1">

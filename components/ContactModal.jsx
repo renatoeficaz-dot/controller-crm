@@ -5,6 +5,7 @@ import { fetchAvisando } from "@/lib/fetchAvisando";
 import { pressLongo } from "./pressLongo";
 import RenovacaoRapida from "./RenovacaoRapida";
 import TarefaBarra from "./TarefaBarra";
+import NotaChat from "./NotaChat";
 import CalculadoraRapida from "./CalculadoraRapida";
 import { rolarAteOFim } from "@/lib/rolar";
 import { CHECKLIST_DOC } from "@/lib/checklistDoc";
@@ -2692,6 +2693,8 @@ export default function ContactModal({ contactId, onClose, onChanged, abrirNovaT
               As últimas 3 mensagens pra esse número falharam ao enviar — pode ter bloqueado o WhatsApp. Considere ligar ou tentar outro canal.
             </div>
           )}
+
+          <NotaChat contactId={contactId} />
 
           <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden thin-scroll p-3 md:p-4 flex flex-col gap-2">
             {timeline.length === 0 && (

@@ -227,6 +227,11 @@ model Contact {
   // Organização do Chat (itens 81/82) — independente do "fixado" do funil,
   // porque fixar no Kanban e fixar no Chat são decisões de telas diferentes.
   chatFixado        Boolean   @default(false)
+  // Bloco de notas da conversa: texto livre da equipe; fixado = aparece no topo do chat.
+  notaChat          String?
+  notaChatFixada    Boolean   @default(false)
+  notaChatEm        DateTime?
+  notaChatPor       String?
   chatArquivado     Boolean   @default(false)
   ultimoPagamentoEm DateTime? // horário do último pagamento (baixa) — usado para ordenar/conferir nas Tarefas
   chatVoltaEm       DateTime? // conversa fechada com retorno: volta sozinha para a lista nesse horário
