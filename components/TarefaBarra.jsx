@@ -58,10 +58,10 @@ export default function TarefaBarra({ tasks, onChanged, onCriar }) {
     await patch({ dueDate: base.toISOString() });
   }
 
-  // Adiar N horas: a partir do horário da tarefa; se já venceu, a partir de agora.
+  // Adiar N horas: sempre a partir do horário ATUAL (pedido do Renato, 05/12).
   async function adiarHoras(h) {
     setAdiarAberto(false);
-    const base = new Date(Math.max(new Date(dt).getTime(), Date.now()));
+    const base = new Date();
     base.setTime(base.getTime() + h * 3600e3);
     await patch({ dueDate: base.toISOString() });
   }
