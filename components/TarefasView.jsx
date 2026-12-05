@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import ContactModal from "./ContactModal";
 import { useUndoDelete, UndoToast } from "./UndoToast";
 
@@ -372,16 +372,25 @@ export default function TarefasView() {
   );
 
   // Abriu o lead pelo modo foco e finalizou/adiou a tarefa lá dentro: passa sozinho para o card da próxima tarefa.
+  // Passa para a próxima quando a tarefa aberta foi finalizada OU teve o horário mudado (adiar 1h, 1 dia, Segunda...).
+  // Antes só passava se a nova data fosse outro dia: adiar algumas horas deixava a mesma ficha aberta e parecia que não adiou.
+  const focoDueRef = useRef({ id: null, due: null });
   useEffect(() => {
     if (!modoFoco || !focoTaskId || !openContactId) return;
     const t = filaFoco.find((x) => x.id === focoTaskId);
-    const dia = t ? diaBR(t.dueDate) : null;
-    if (t && dia <= hoje) return; // ainda pendente e vencida/de hoje (continua na mesma posição)
-    if (t && filaFoco.findIndex((x) => x.id === focoTaskId) === Math.min(indiceFoco, filaFoco.length - 1)) return;
-    const prox = filaFoco[Math.min(indiceFoco, filaFoco.length - 1)];
-    if (prox?.contact?.id) { setFocoTaskId(prox.id); setOpenContactId(prox.contact.id); }
-    else { setFocoTaskId(null); setOpenContactId(null); }
-  }, [filaFoco, focoTaskId, modoFoco, openContactId, indiceFoco, hoje]);
+    if (focoDueRef.current.id !== focoTaskId) {
+      focoDueRef.current = { id: focoTaskId, due: t ? new Date(t.dueDate).getTime() : null };
+      if (t) return;
+    }
+    if (t && new Date(t.dueDate).getTime() === focoDueRef.current.due) return; // nada mudou nesta tarefa
+    let idx = Math.min(indiceFoco, filaFoco.length - 1);
+    let prox = filaFoco[idx];
+    if (prox && prox.id === focoTaskId) { idx = Math.min(idx + 1, filaFoco.length - 1); prox = filaFoco[idx]; }
+    if (prox && prox.id !== focoTaskId && prox.contact?.id) {
+      if (idx !== indiceFoco) setIndiceFoco(idx);
+      setFocoTaskId(prox.id); setOpenContactId(prox.contact.id);
+    } else { setFocoTaskId(null); setOpenContactId(null); }
+  }, [filaFoco, focoTaskId, modoFoco, openContactId, indiceFoco]);
 
   const filtrosAtivos = (fStatus !== "pendentes" ? 1 : 0) + (fTipo.length ? 1 : 0) + (fResponsavel ? 1 : 0) + (fEtapas.length ? 1 : 0) + (fPrazo ? 1 : 0) + (fHoraDe || fHoraAte ? 1 : 0) + (fOrdem ? 1 : 0);
 
