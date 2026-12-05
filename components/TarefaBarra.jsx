@@ -67,6 +67,17 @@ export default function TarefaBarra({ tasks, onChanged, onCriar }) {
     await patch({ dueDate: d.toISOString() });
   }
 
+  // Joga para a próxima segunda-feira (nunca hoje), mantendo o horário da tarefa.
+  async function adiarSegunda() {
+    setAdiarAberto(false);
+    const d = new Date(dt);
+    const hoje = new Date();
+    d.setFullYear(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+    const faltam = ((8 - hoje.getDay()) % 7) || 7;
+    d.setDate(d.getDate() + faltam);
+    await patch({ dueDate: d.toISOString() });
+  }
+
   function abrir(m) {
     setAdiarAberto(false);
     setForm({ title: t.title || "", dia: dia(dt), hora: hora(dt) });
@@ -158,6 +169,7 @@ export default function TarefaBarra({ tasks, onChanged, onCriar }) {
               </>
             )}
           </span>
+          <button type="button" disabled={salvando} onClick={adiarSegunda} title="Adiar para a próxima segunda-feira, no mesmo horário" className={btn}>Segunda</button>
           <button type="button" onClick={() => abrir("hora")} className={btn}>Horário</button>
           <button type="button" onClick={() => abrir("editar")} className={btn}>Editar</button>
           {onCriar && <button type="button" onClick={onCriar} className={`${btn} ml-auto text-emerald-700`}>+ Tarefa</button>}
