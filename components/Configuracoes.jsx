@@ -12,6 +12,7 @@ import Icone from "@/components/Icones";
 import { ComissaoConfig, RiscoConfig, AuditoriaLog, IntegridadeConfig, SolicitacoesDesconto, UsoSistemaConfig, SaudeSistema } from "@/components/ConfigGestao";
 import { MotivosPerdaConfig, OperacaoConfig, LinksUteisConfig } from "@/components/ConfigOperacao";
 import ConfigEquipe from "@/components/ConfigEquipe";
+import PerturbacoesConfig from "@/components/PerturbacoesConfig";
 import SnoopConfiguracao from "@/components/SnoopConfiguracao";
 import { createPortal } from "react-dom";
 
@@ -86,6 +87,9 @@ const ICONS = {
       <circle cx="9" cy="7" r="4" />
       <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" strokeLinecap="round" strokeLinejoin="round" />
     </>
+  ),
+  perturbacoes: (
+    <><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z" strokeLinecap="round" strokeLinejoin="round" /><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" strokeLinecap="round" /></>
   ),
   chips: (
     <><rect x="5" y="2" width="14" height="20" rx="2" /><path d="M9 7h6M9 12h6M9 17h6" strokeLinecap="round" /></>
@@ -186,6 +190,7 @@ const CORES = [
 
 const TABS = [
   { key: "chips", label: "Chips", desc: "Chips usados, última recarga e roteador" },
+  { key: "perturbacoes", label: "Perturbações", desc: "Leads no modo perturbação: ✓✓, ligações e quem ligou" },
   { key: "honorarios", label: "Honorários / Multa", desc: "Percentuais e regras de cobrança" },
   { key: "usuarios", label: "Usuários", desc: "Acessos e permissões da equipe" },
   { key: "numeros", label: "Números", desc: "WhatsApp conectados e cobrança automática" },
@@ -305,6 +310,7 @@ export default function Configuracoes() {
             {tab === "tags" && <TagsConfig />}
             {tab === "tarefas" && <TiposTarefaConfig />}
             {tab === "chips" && <ChipsConfig />}
+            {tab === "perturbacoes" && <PerturbacoesConfig />}
             {tab === "metas" && (
               <div className="space-y-4 max-w-md">
                 <MetasConfig />
