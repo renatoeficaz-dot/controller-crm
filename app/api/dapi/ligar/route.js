@@ -23,6 +23,15 @@ export async function POST(req) {
   const permitidas = await instanciasDoUsuario(user, listaDeSessoes(lista.data));
   if (!permitidas.some((x) => x.id === sessionId)) return NextResponse.json({ error: "Você não tem permissão para ligar por este número." }, { status: 403 });
 
+  // Lead com número fixado ("Cobrando por"): só liga por ele.
+  const cid = texto(body.contactId).slice(0, 40);
+  if (cid) {
+    const ct = await prisma.contact.findUnique({ where: { id: cid }, select: { numeroCobranca: true } });
+    const fixo = ct?.numeroCobranca ? await prisma.whatsappNumber.findFirst({ where: { instance: ct.numeroCobranca }, select: { number: true, label: true } }) : null;
+    const sess = permitidas.find((x) => x.id === sessionId);
+    const f8 = (v) => String(v || "").replace(/\D/g, "").slice(-8);
+    if (fixo && f8(sess?.phone) !== f8(fixo.number)) return NextResponse.json({ error: `Este lead está sendo cobrado pelo ${fixo.label}: ligue só por ele.` }, { status: 400 });
+  }
   const r = await dapiFetch("/api/v1/calls/stream", { method: "POST", body: { sessionId, phone: fone, record: true } });
   const registrarFalha = (erro) => prisma.hasosDisparo.create({ data: { userId: user.id, instanceId: sessionId, fone, ok: false, erro: String(erro || "").slice(0, 200) || null } }).catch(() => {});
   if (!r.ok) { await registrarFalha(r.erro); return NextResponse.json({ error: r.erro }, { status: 502 }); }

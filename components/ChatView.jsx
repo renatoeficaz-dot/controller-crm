@@ -817,10 +817,13 @@ export default function ChatView() {
     if (!selectedId || instanceDefaultedForRef.current === selectedId) return;
     // Padrão = último número que ENVIOU mensagem pra esse cliente (se nunca enviamos, o da última mensagem recebida).
     const lastWithInstance = [...messages].reverse().find((m) => m.instance && m.fromMe) || [...messages].reverse().find((m) => m.instance);
-    setSelectedInstance(lastWithInstance?.instance || numbers[0]?.instance || "");
+    const ct = contact?.id === selectedId ? contact : null;
+    const fixo = numbers.find((n) => n.instance === ct?.numeroCobranca)?.instance;
+    setSelectedInstance(fixo || lastWithInstance?.instance || numbers[0]?.instance || "");
+    if (!ct) return; // espera o lead carregar (para respeitar o "Cobrando por")
     // Só trava depois que as mensagens carregaram: travar com a lista ainda vazia deixava sempre o 1º número, mesmo a conversa sendo de outro.
     if (messages.length > 0) instanceDefaultedForRef.current = selectedId;
-  }, [messages, selectedId, numbers]);
+  }, [messages, selectedId, numbers, contact]);
 
   const userRolouRef = useRef(false);
   const scrolledForRef = useRef(null);
@@ -1860,6 +1863,7 @@ export default function ChatView() {
                   phone={selected.phone}
                   name={selected.name}
                   contactId={selected.id}
+                  numeroFixo={numbers.find((n) => n.instance === (contact?.id === selected.id ? contact?.numeroCobranca : selected.numeroCobranca)) || null}
                   fallback={() => ligarWhatsapp(selected.phone, selected.name)}
                   title="Ligar pelo WhatsApp (D-API ou Hasos). Sem chave configurada, usa o Wavoip ou abre a conversa no WhatsApp"
                   className="flex shrink-0 items-center gap-1 text-xs font-medium rounded-full px-2.5 py-1 border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50"
@@ -1914,6 +1918,7 @@ export default function ChatView() {
                   phone={selected.phone}
                   name={selected.name}
                   contactId={selected.id}
+                  numeroFixo={numbers.find((n) => n.instance === (contact?.id === selected.id ? contact?.numeroCobranca : selected.numeroCobranca)) || null}
                   fallback={() => ligarWhatsapp(selected.phone, selected.name)}
                   wrapperClass="inline-flex"
                   className="flex shrink-0 items-center gap-1 text-xs font-medium rounded-full px-2.5 py-1 border border-slate-200 text-slate-500 disabled:opacity-50"

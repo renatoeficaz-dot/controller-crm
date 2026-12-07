@@ -588,10 +588,12 @@ export default function ContactModal({ contactId, onClose, onChanged, abrirNovaT
     if (instanceDefaultedForRef.current === contactId) return;
     // Padrão = último número que ENVIOU mensagem pra esse cliente (se nunca enviamos, o da última mensagem recebida).
     const lastWithInstance = [...messages].reverse().find((m) => m.instance && m.fromMe) || [...messages].reverse().find((m) => m.instance);
-    setSelectedInstance(lastWithInstance?.instance || numbers[0]?.instance || "");
+    const fixo = numbers.find((n) => n.instance === contact?.numeroCobranca)?.instance;
+    setSelectedInstance(fixo || lastWithInstance?.instance || numbers[0]?.instance || "");
+    if (!contact) return; // espera o lead carregar (para respeitar o "Cobrando por")
     // Só trava depois que as mensagens carregaram: travar com a lista ainda vazia deixava sempre o 1º número, mesmo a conversa sendo de outro.
     if (messages.length > 0) instanceDefaultedForRef.current = contactId;
-  }, [messages, contactId, numbers]);
+  }, [messages, contactId, numbers, contact?.numeroCobranca]);
 
   async function gerarLinkVideoChamada() {
     if (!contactId || gerandoLinkVideo) return;
@@ -1273,6 +1275,20 @@ export default function ContactModal({ contactId, onClose, onChanged, abrirNovaT
             <PuxadasContato key={contactId} contactId={contactId} cpfSalvo={contact?.cpf} cpfDigitado={form.cpf} />
             {field("Nome", "name")}
             {field("WhatsApp (ex.: 5511999998888)", "phone")}
+            {numbers.length > 1 && (
+              <CobrandoPor
+                numbers={numbers}
+                valor={contact?.numeroCobranca || ""}
+                onChange={async (inst) => {
+                  const antes = contact?.numeroCobranca || null;
+                  setContact((c) => ({ ...c, numeroCobranca: inst || null }));
+                  if (inst) setSelectedInstance(inst);
+                  const r = await fetch(`/api/contacts/${contactId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ numeroCobranca: inst || "" }) }).catch(() => null);
+                  if (!r?.ok) { setContact((c) => ({ ...c, numeroCobranca: antes })); alert("Não consegui salvar o número de cobrança."); }
+                  else onChanged?.();
+                }}
+              />
+            )}
 
             {contact?.stage && (
               <div className="block">
@@ -2638,6 +2654,7 @@ export default function ContactModal({ contactId, onClose, onChanged, abrirNovaT
                 phone={form.phone}
                 name={form.name}
                 contactId={contactId}
+                numeroFixo={numbers.find((n) => n.instance === contact?.numeroCobranca) || null}
                 fallback={() => window.open("https://wa.me/" + String(form.phone).replace(/\D/g, ""), "_blank")}
                 // Visível também no celular: a ligação pelo botão fica registrada (quem ligou, atendeu, duração); a feita no WhatsApp do aparelho não.
                 wrapperClass="inline-flex"
@@ -3482,6 +3499,25 @@ export default function ContactModal({ contactId, onClose, onChanged, abrirNovaT
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// "Cobrando por": fixa o número do lead. Mensagens automáticas, o botão Ligar e o modo perturbação passam a sair só por ele.
+function CobrandoPor({ numbers, valor, onChange }) {
+  const curto = (l) => String(l || "").replace(/^cobran[çc]a\s+/i, "") || l;
+  const btn = (ativo) => `px-2.5 py-1 rounded-full text-xs font-medium border transition ${ativo ? "bg-emerald-500 border-emerald-500 text-white" : "border-slate-200 text-slate-500 hover:bg-slate-50"}`;
+  return (
+    <div className="block">
+      <span className="text-xs text-slate-400">Cobrando por</span>
+      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+        {numbers.map((n) => (
+          <button key={n.id} type="button" onClick={() => onChange(valor === n.instance ? "" : n.instance)} className={btn(valor === n.instance)} title={`${n.label} (${n.number}) — mensagens, Ligar e perturbação só por este número`}>
+            {curto(n.label)}
+          </button>
+        ))}
+        <button type="button" onClick={() => onChange("")} className={btn(!valor)} title="Sem número fixo: usa o número da última conversa">Automático</button>
+      </div>
     </div>
   );
 }

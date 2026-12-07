@@ -229,6 +229,7 @@ model Contact {
   chatFixado        Boolean   @default(false)
   // Modo perturbação: manda "?" pelo número com mais conversa; com o ✓✓ de entrega, liga pela D-API a cada 30 min
   // (seg–sáb, 8h–20h) até o lead responder no WhatsApp. Ver lib/perturbacao.js.
+  numeroCobranca  String? // instância do WhatsappNumber escolhida no card ("Cobrando por"): mensagens automáticas, Ligar e perturbação saem só por ela
   perturbacaoAtiva    Boolean   @default(false)
   perturbacaoInicio   DateTime?
   perturbacaoPor      String?

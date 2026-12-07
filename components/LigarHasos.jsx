@@ -26,7 +26,7 @@ const avisarDapi = (callId, corpo) => {
   fetch(`/api/dapi/chamada/${encodeURIComponent(callId)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) }).catch(() => {});
 };
 
-export default function LigarHasos({ phone, name, contactId, fallback, className = "", title = "Ligar pelo WhatsApp", wrapperClass = "hidden md:inline-flex" }) {
+export default function LigarHasos({ phone, name, contactId, numeroFixo = null, fallback, className = "", title = "Ligar pelo WhatsApp", wrapperClass = "hidden md:inline-flex" }) {
   const [menu, setMenu] = useState(null); // lista de números conectados para escolher
   const [carregando, setCarregando] = useState(false);
   const [chamada, setChamada] = useState(null); // { estado, nome, numero, de, msg, desde }
@@ -61,6 +61,15 @@ export default function LigarHasos({ phone, name, contactId, fallback, className
     return () => clearInterval(id);
   }, [chamada?.estado, chamada?.desde]);
 
+  // Lead com "Cobrando por" fixado: só o número escolhido (e já liga direto por ele, sem perguntar).
+  function soDoFixo(lista) {
+    if (!numeroFixo?.number) return { lista };
+    const f8 = (v) => soDigitos(v).slice(-8);
+    const so = lista.filter((i) => f8(i.phone) && f8(i.phone) === f8(numeroFixo.number));
+    if (!so.length) return { erro: `Este lead está sendo cobrado pelo ${numeroFixo.label || "número fixado"}, e ele não está conectado para ligar agora.` };
+    return { lista: so, direto: so.length === 1 };
+  }
+
   async function clicar() {
     if (carregando || ["preparando", "chamando", "conversando"].includes(chamada?.estado)) return;
     setCarregando(true);
@@ -74,7 +83,10 @@ export default function LigarHasos({ phone, name, contactId, fallback, className
           mostrar({ estado: "erro", msg: (dapi.sessoes || []).length ? "Nenhum número liberado para você está conectado na D-API agora." : "Nenhum número liberado para você ligar. Peça ao administrador (Configurações → Usuários) ou conecte os números na D-API." }, 8000);
           return;
         }
-        setMenu(ok);
+        const f = soDoFixo(ok);
+        if (f.erro) { mostrar({ estado: "erro", msg: f.erro }, 8000); return; }
+        if (f.direto) { iniciar(f.lista[0]); return; }
+        setMenu(f.lista);
         return;
       }
       const r = await fetch("/api/hasos/instancias").then((x) => x.json()).catch(() => null);
@@ -86,7 +98,10 @@ export default function LigarHasos({ phone, name, contactId, fallback, className
         return;
       }
       // Sempre pergunta por qual número ligar (quadradinhos), mesmo com um só conectado.
-      setMenu(conectados);
+      const f = soDoFixo(conectados);
+      if (f.erro) { mostrar({ estado: "erro", msg: f.erro }, 8000); return; }
+      if (f.direto) { iniciar(f.lista[0]); return; }
+      setMenu(f.lista);
     } finally {
       setCarregando(false);
     }

@@ -112,6 +112,14 @@ export async function PATCH(req, { params }) {
         data.name = data.pixNomeCompleto;
       }
     }
+    // "Cobrando por": número fixo do lead (instância). Vazio = automático (número da última conversa).
+    if ("numeroCobranca" in body) {
+      const inst = texto(body.numeroCobranca).slice(0, 120);
+      if (inst && !(await prisma.whatsappNumber.findFirst({ where: { instance: inst }, select: { id: true } }))) {
+        return NextResponse.json({ error: "Número não encontrado." }, { status: 400 });
+      }
+      data.numeroCobranca = inst || null;
+    }
     if ("chatFixado" in body) data.chatFixado = !!body.chatFixado;
     if ("chatArquivado" in body) {
       data.chatArquivado = !!body.chatArquivado;
