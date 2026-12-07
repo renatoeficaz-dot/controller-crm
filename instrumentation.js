@@ -83,6 +83,8 @@ export async function register() {
     // Mensagem agendada (item 45) e campanha em massa (item 44) — paced, então
     // cada checagem só processa um lote, nunca tudo de uma vez.
     await rodar("mensagensAgendadas", enviarMensagensAgendadas);
+    // Modo perturbação (card do lead): liga pela D-API a cada 30 min até o lead responder.
+    await rodar("perturbacao", () => import("@/lib/perturbacao").then((m) => m.processarPerturbacao()));
     await rodar("campanhasMassa", processarCampanhasMassa);
     // Lotes pequenos; a reserva persistida impede cobrar outra vez após reinícios.
     await rodar("puxadas", varrerPuxadasPendentes);

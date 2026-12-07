@@ -227,6 +227,17 @@ model Contact {
   // Organização do Chat (itens 81/82) — independente do "fixado" do funil,
   // porque fixar no Kanban e fixar no Chat são decisões de telas diferentes.
   chatFixado        Boolean   @default(false)
+  // Modo perturbação: manda "?" pelo número com mais conversa; com o ✓✓ de entrega, liga pela D-API a cada 30 min
+  // (seg–sáb, 8h–20h) até o lead responder no WhatsApp. Ver lib/perturbacao.js.
+  perturbacaoAtiva    Boolean   @default(false)
+  perturbacaoInicio   DateTime?
+  perturbacaoPor      String?
+  perturbacaoInstance String?
+  perturbacaoMsgId    String?
+  perturbacaoUltLig   DateTime?
+  perturbacaoLigacoes Int       @default(0)
+  perturbacaoFim      DateTime?
+  perturbacaoMotivo   String?
   // Bloco de notas da conversa: texto livre da equipe; fixado = aparece no topo do chat.
   notaChat          String?
   notaChatFixada    Boolean   @default(false)

@@ -1,6 +1,7 @@
 "use client";
 
 import LigarHasos from "./LigarHasos";
+import ModoPerturbacao from "./ModoPerturbacao";
 import { fetchAvisando } from "@/lib/fetchAvisando";
 import { pressLongo } from "./pressLongo";
 import RenovacaoRapida from "./RenovacaoRapida";
@@ -2643,6 +2644,7 @@ export default function ContactModal({ contactId, onClose, onChanged, abrirNovaT
                 className="flex shrink-0 items-center gap-1 text-xs font-medium rounded-full px-2.5 py-1 border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50"
               />
             )}
+            {form.phone && <ModoPerturbacao contactId={contactId} />}
             <button
               type="button"
               onClick={primeiroEmprestimo}
