@@ -16,5 +16,5 @@ export async function GET(req) {
   const de = new Date(`${ini}T00:00:00-03:00`);
   const ate = new Date(new Date(`${fim}T00:00:00-03:00`).getTime() + 86400e3);
   if (isNaN(de) || isNaN(ate) || ate <= de) return NextResponse.json({ error: "Período inválido." }, { status: 400 });
-  return NextResponse.json(await relatorioLigacoesHasos(de, ate));
+  return NextResponse.json(await relatorioLigacoesHasos(de, ate, user));
 }

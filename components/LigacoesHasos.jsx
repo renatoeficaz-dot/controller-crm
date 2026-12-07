@@ -86,7 +86,7 @@ export default function LigacoesHasos({ ini: iniProp, fim: fimProp, titulo = "Li
             </div>
 
             {dias.length === 0 ? (
-              <p className="text-sm text-slate-400">Nenhuma ligação pela Hasos neste período.</p>
+              <p className="text-sm text-slate-400">Nenhuma ligação neste período.</p>
             ) : (
               <div className="overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full text-sm min-w-[620px]">
@@ -132,6 +132,8 @@ export default function LigacoesHasos({ ini: iniProp, fim: fimProp, titulo = "Li
               </div>
             )}
 
+            <RegistroLigacoes ligacoes={dados.ligacoes || []} />
+
             <p className="text-[11px] text-slate-400">
               Barra roxa = feitas, cinza = recebidas. "Atendidas" = a ligação teve conversa (mais de 0s).
               {dados.historicoDesde ? ` Histórico salvo desde ${dados.historicoDesde.split("-").reverse().join("/")}.` : ""} {carregando ? "Atualizando…" : ""}
@@ -165,6 +167,61 @@ function Lista({ titulo, itens }) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+const quandoBR = (d) => new Date(d).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "");
+const foneBR = (p) => {
+  const d = String(p || "").replace(/\D/g, "").replace(/^55/, "");
+  return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : p || "—";
+};
+const COR_RESULTADO = { atendida: "text-emerald-600", "não atendida": "text-slate-400", recusada: "text-red-500", "em andamento": "text-amber-600" };
+
+// Registro ligação por ligação: quando, quem ligou, cliente, por qual número, resultado, duração e gravação (D-API).
+function RegistroLigacoes({ ligacoes }) {
+  const [filtro, setFiltro] = useState("");
+  const [limite, setLimite] = useState(50);
+  if (!ligacoes.length) return null;
+  const f = filtro.trim().toLowerCase();
+  const lista = f ? ligacoes.filter((l) => [l.contato, l.quem, l.telefone, l.numero, l.resultado].some((v) => String(v || "").toLowerCase().includes(f))) : ligacoes;
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-100">
+        <p className="text-xs font-medium text-slate-600">Registro das ligações ({ligacoes.length}{ligacoes.length >= 300 ? "+, mais recentes" : ""})</p>
+        <input value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Buscar cliente, colaborador, telefone…" className="text-xs border border-slate-200 rounded-lg px-2 py-1 w-56 outline-none focus:border-slate-400" />
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm min-w-[760px]">
+          <thead className="bg-slate-50 text-xs text-slate-500">
+            <tr>
+              <th className="py-2 px-3 text-left font-medium">Quando</th>
+              <th className="py-2 px-3 text-left font-medium">Cliente</th>
+              <th className="py-2 px-3 text-left font-medium">Quem ligou</th>
+              <th className="py-2 px-3 text-left font-medium">Por qual número</th>
+              <th className="py-2 px-3 text-left font-medium">Resultado</th>
+              <th className="py-2 px-3 text-right font-medium">Duração</th>
+              <th className="py-2 px-3 text-left font-medium">Gravação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lista.slice(0, limite).map((l) => (
+              <tr key={l.id} className="border-t border-slate-100 align-middle">
+                <td className="py-2 px-3 whitespace-nowrap text-slate-600">{quandoBR(l.quando)}{l.direcao === "recebida" ? <span className="ml-1 text-[10px] text-slate-400">recebida</span> : null}</td>
+                <td className="py-2 px-3"><span className="block text-slate-800 truncate max-w-[180px]">{l.contato || "—"}</span><span className="block text-[11px] text-slate-400">{foneBR(l.telefone)}</span></td>
+                <td className="py-2 px-3 text-slate-600">{l.quem || (l.direcao === "recebida" ? "—" : "Não identificado")}</td>
+                <td className="py-2 px-3 text-slate-600 text-xs">{l.numero}</td>
+                <td className={`py-2 px-3 text-xs font-medium ${COR_RESULTADO[l.resultado] || "text-slate-500"}`}>{l.resultado}</td>
+                <td className="py-2 px-3 text-right tabular-nums text-slate-600">{l.segundos ? tempo(l.segundos) : "—"}</td>
+                <td className="py-2 px-3">{l.gravacao ? <audio controls preload="none" src={l.gravacao} className="h-8 w-52" /> : <span className="text-[11px] text-slate-300">—</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {lista.length > limite && (
+        <button type="button" onClick={() => setLimite((n) => n + 100)} className="w-full text-xs text-emerald-600 hover:text-emerald-700 py-2 border-t border-slate-100">Ver mais ({lista.length - limite})</button>
+      )}
     </div>
   );
 }
