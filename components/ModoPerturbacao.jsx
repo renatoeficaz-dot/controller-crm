@@ -29,7 +29,7 @@ export default function ModoPerturbacao({ contactId }) {
       .then(async (x) => ({ ok: x.ok, d: await x.json().catch(() => null) })).catch(() => ({ ok: false, d: null }));
     setCarregando(false);
     if (!r.ok) { alert(r.d?.error || "Não foi possível."); return; }
-    if (r.d?.semDapi) alert(`O "?" foi enviado pelo ${r.d.numero}, mas esse número não está conectado na D-API: as ligações só começam quando ele for conectado lá.`);
+    if (r.d?.semDapi) alert(`O "?" foi enviado pelo ${r.d.numero}, mas as ligações ainda não podem começar: ${r.d.motivoDapi}. Assim que isso for resolvido, elas começam sozinhas (não precisa ligar de novo).`);
     setS(r.d?.situacao || null);
     setAberto(ativar);
   }
@@ -56,6 +56,7 @@ export default function ModoPerturbacao({ contactId }) {
         <span className="absolute right-0 top-full mt-1 z-50 w-72 rounded-xl border border-orange-200 bg-white shadow-xl p-3 text-xs text-slate-600">
           <span className="block font-semibold text-orange-700 mb-1">Modo perturbação ligado</span>
           <span className="block">{etapa}</span>
+          {s.avisoDapi && <span className="block mt-1 text-red-600">⚠ Ligações paradas: {s.avisoDapi}.</span>}
           <span className="block text-[11px] text-slate-400 mt-1">Desde {hora(s.perturbacaoInicio)}{s.perturbacaoPor ? ` · por ${s.perturbacaoPor}` : ""}. Para sozinho quando o lead responder (ou em 48h).</span>
           <button type="button" onClick={() => alternar(false)} className="mt-2 w-full rounded-lg bg-slate-800 text-white py-1.5 hover:bg-slate-700">Desligar</button>
         </span>
