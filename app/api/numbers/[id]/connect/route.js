@@ -47,6 +47,21 @@ export async function POST(req, { params }) {
     return NextResponse.json({ error: "WABA não conectado: " + (info.error || "a Meta não confirmou o número.") + " Confira o Phone Number ID e o token, ou use o Cadastro Integrado." }, { status: 502 });
   }
 
+  if (num.provider === "dapi") {
+    // D-API: o número é conectado (QR) no painel da D-API. "Conectar" aqui confere a sessão e aponta o webhook
+    // (mensagens + ✓✓ + ligações) para o CRM.
+    if (!num.dapiSessionId) return NextResponse.json({ error: "Informe o ID da sessão da D-API (ex.: cobranca-sp)." }, { status: 400 });
+    const { stateDapi } = await import("@/lib/dapiMsg");
+    const st = await stateDapi(num);
+    if (st !== "open") return NextResponse.json({ error: "A sessão \"" + num.dapiSessionId + "\" não está conectada na D-API. Conecte pelo QR no painel da D-API e tente de novo." }, { status: 502 });
+    const { configurarWebhookSessao } = await import("@/lib/dapi");
+    const proto = (req.headers.get("x-forwarded-proto") || "https").split(",")[0].trim();
+    const origem = (process.env.APP_URL || `${proto}://${req.headers.get("host")}`).replace(/\/$/, "");
+    const w = await configurarWebhookSessao(num.dapiSessionId, origem, { mensagens: true });
+    if (!w.ok) return NextResponse.json({ error: "Conectado, mas não consegui configurar o webhook na D-API: " + w.erro }, { status: 502 });
+    return NextResponse.json({ connected: true });
+  }
+
   if (num.provider === "waha") {
     // O WAHA só aceita [a-zA-Z0-9_-] no nome da sessão — `instance` é texto
     // livre digitado ao cadastrar o número (ex.: "Cobrança SC", com cedilha e

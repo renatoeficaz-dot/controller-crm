@@ -30,7 +30,8 @@ export async function PATCH(req, { params }) {
       if (body.agentId && !(await prisma.iaAgent.findUnique({ where: { id: String(body.agentId) }, select: { id: true } }).catch(() => ({ id: 1 })))) return NextResponse.json({ error: "Agente de IA não encontrado." }, { status: 400 });
       data.agentId = body.agentId ? String(body.agentId) : null;
     }
-    if ("provider" in body) data.provider = body.provider === "waha" ? "waha" : body.provider === "waba" ? "waba" : "evolution";
+    if ("provider" in body) data.provider = body.provider === "waha" ? "waha" : body.provider === "waba" ? "waba" : body.provider === "dapi" ? "dapi" : "evolution";
+    if ("dapiSessionId" in body) data.dapiSessionId = texto(body.dapiSessionId).trim() || null;
     // WABA (API oficial da Meta): credenciais do número. O token só muda se vier um valor novo (nunca o "***" da listagem).
     if ("wabaPhoneNumberId" in body) data.wabaPhoneNumberId = texto(body.wabaPhoneNumberId).replace(/\D/g, "") || null;
     if ("wabaBusinessAccountId" in body) data.wabaBusinessAccountId = texto(body.wabaBusinessAccountId).replace(/\D/g, "") || null;

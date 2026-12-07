@@ -33,7 +33,7 @@ export async function POST(req) {
   if (!label || !number || !instance) {
     return NextResponse.json({ error: "Preencha nome, número e instância." }, { status: 400 });
   }
-  const provider = body.provider === "waha" ? "waha" : body.provider === "waba" ? "waba" : "evolution";
+  const provider = body.provider === "waha" ? "waha" : body.provider === "waba" ? "waba" : body.provider === "dapi" ? "dapi" : "evolution";
   // WAHA só aceita [a-zA-Z0-9_-] no nome da sessão — sem isso, "Cobrança SC"
   // (cedilha/espaço) salvava certinho aqui mas dava erro só depois, ao tentar
   // conectar de verdade.
@@ -50,6 +50,7 @@ export async function POST(req) {
     data: {
       // Número só com dígitos: com espaço/traço/parênteses ele não casava com o telefone das conversas.
       label, number: number.replace(/\D/g, "") || number, instance, provider, userId: body.userId ? String(body.userId) : null,
+      ...(provider === "dapi" ? { dapiSessionId: texto(body.dapiSessionId).trim() || null } : {}),
       ...(provider === "waba"
         ? {
             wabaPhoneNumberId: texto(body.wabaPhoneNumberId).replace(/\D/g, "") || null,

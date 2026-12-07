@@ -1051,7 +1051,8 @@ model WhatsappNumber {
   label    String // nome amigável (ex.: "Comercial 1")
   number   String // número (ex.: 5511999998888)
   instance String // nome da instância (Evolution) ou sessão (WAHA)
-  provider String @default("evolution") // "evolution" | "waha" | "waba" — qual API atende este número
+  provider String @default("evolution") // "evolution" | "waha" | "waba" | "dapi" — qual API atende este número
+  dapiSessionId String? // provider="dapi": id da sessão na D-API (ex.: "cobranca-sp"); `instance` continua o nome antigo para não perder o histórico
 
   // WABA = API oficial da Meta (WhatsApp Cloud API). Para provider="waba", `instance` é só um apelido interno
   // (as mensagens chegam pelo phone_number_id). Coexistência = o mesmo número continua no app WhatsApp Business

@@ -14,6 +14,9 @@ export async function GET(_req, { params }) {
   if (num.provider === "waba") {
     const { stateWaba } = await import("@/lib/waba");
     state = await stateWaba(num);
+  } else if (num.provider === "dapi") {
+    const { stateDapi } = await import("@/lib/dapiMsg");
+    state = await stateDapi(num);
   } else if (num.provider === "waha") {
     state = await sessionStateWaha(cfg?.wahaUrl || "", cfg?.wahaApiKey || "", num.instance);
   } else {

@@ -1602,6 +1602,7 @@ function Numeros() {
                 <option value="evolution">Evolution API</option>
                 <option value="waha">WAHA</option>
                 <option value="waba">WABA — API oficial da Meta</option>
+                <option value="dapi">D-API</option>
               </select>
             </label>
             <div>
@@ -1627,7 +1628,7 @@ function Numeros() {
             </div>
             <div>
               <Field
-                label={form.provider === "waha" ? "Nome da sessão (WAHA)" : form.provider === "waba" ? "Apelido interno (WABA)" : "Instância (Evolution)"}
+                label={form.provider === "waha" ? "Nome da sessão (WAHA)" : form.provider === "waba" ? "Apelido interno (WABA)" : form.provider === "dapi" ? "Apelido interno (D-API)" : "Instância (Evolution)"}
                 value={form.instance}
                 onChange={(v) => setForm((f) => ({ ...f, instance: v }))}
                 placeholder={form.provider === "waha" ? "ex.: comercial1" : "ex.: comercial1"}
@@ -1640,6 +1641,12 @@ function Numeros() {
                   : "Informe a instância criada no servidor Evolution."}
               </p>
             </div>
+            {form.provider === "dapi" && (
+              <div className="space-y-1 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3">
+                <Field label="ID da sessão na D-API" value={form.dapiSessionId || ""} onChange={(v) => setForm((f) => ({ ...f, dapiSessionId: v }))} placeholder="ex.: cobranca-sp" />
+                <p className="text-[11px] text-slate-400">Conecte o número pelo QR no painel da D-API; aqui o "Conectar" só confere a sessão e liga o webhook (mensagens, ✓✓ e ligações).</p>
+              </div>
+            )}
             {form.provider === "waba" && (
               <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3">
                 <Field label="Phone Number ID (Meta)" value={form.wabaPhoneNumberId} onChange={(v) => setForm((f) => ({ ...f, wabaPhoneNumberId: v }))} placeholder="ex.: 109876543210987" />
@@ -1753,12 +1760,30 @@ function Numeros() {
                       <option value="evolution">Evolution API</option>
                       <option value="waha">WAHA</option>
                       <option value="waba">WABA — API oficial da Meta</option>
+                      <option value="dapi">D-API</option>
                     </select>
                     <p className="text-[11px] text-slate-400 mt-1">
                       Ao trocar, use "Conectar (QR)" acima para gerar um novo QR Code no provedor escolhido (na API oficial não há QR: use os dados abaixo ou o Cadastro Integrado).
                     </p>
                   </label>
                   {n.provider === "waba" && <PainelWabaNumero key={n.id} n={n} onSalvo={() => { load(); loadStatus(); }} />}
+                  {n.provider === "dapi" && (
+                    <label className="block">
+                      <span className="text-xs text-slate-400">ID da sessão na D-API</span>
+                      <input
+                        defaultValue={n.dapiSessionId || ""}
+                        placeholder="ex.: cobranca-sp"
+                        onBlur={async (e) => {
+                          const v = e.target.value.trim();
+                          if (v === (n.dapiSessionId || "")) return;
+                          await fetchAvisando(`/api/numbers/${n.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dapiSessionId: v }) }, "salvar");
+                          load(); loadStatus();
+                        }}
+                        className="mt-0.5 w-full text-sm border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white outline-none focus:border-emerald-400"
+                      />
+                      <span className="block text-[11px] text-slate-400 mt-1">Depois de salvar, clique em "Conectar" para ligar o webhook das mensagens e ✓✓ na D-API. Desligue a instância antiga (Evolution/WAHA) desse número para não receber em dobro.</span>
+                    </label>
+                  )}
                   <label className="block">
                     <span className="text-xs text-slate-400">Usuário responsável</span>
                     <select

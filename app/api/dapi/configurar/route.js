@@ -28,8 +28,10 @@ export async function POST(req) {
   const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
   const origem = (process.env.APP_URL || `${proto}://${host}`).replace(/\/$/, "");
   const resultado = [];
+  const { prisma } = await import("@/lib/prisma");
+  const deMensagens = new Set((await prisma.whatsappNumber.findMany({ where: { provider: "dapi" }, select: { dapiSessionId: true } })).map((n) => n.dapiSessionId));
   for (const s of b.sessoes) {
-    const r = await configurarWebhookSessao(s.id, origem);
+    const r = await configurarWebhookSessao(s.id, origem, { mensagens: deMensagens.has(s.id) });
     resultado.push({ id: s.id, phone: s.phone, ok: r.ok, erro: r.ok ? null : r.erro });
   }
   return NextResponse.json({ ok: resultado.every((x) => x.ok), sessoes: resultado });

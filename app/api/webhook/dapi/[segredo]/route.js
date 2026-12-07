@@ -16,6 +16,38 @@ export async function POST(req, { params }) {
   const ev = await req.json().catch(() => null);
   const tipo = String(ev?.event || "");
   const d = ev?.data || {};
+
+  // Conversas (só números com provider "dapi" no CRM): ✓✓ e mensagens recebidas / enviadas pelo celular.
+  if (tipo === "message.delivered" || tipo === "message.read") {
+    const { extractAckDapi } = await import("@/lib/dapiMsg");
+    const { processMessageAck } = await import("@/lib/webhookCommon");
+    const { waMessageId, status } = extractAckDapi(ev);
+    if (waMessageId && status) await processMessageAck(waMessageId, status).catch(() => {});
+    return NextResponse.json({ ok: true });
+  }
+  if (tipo === "messages.received") {
+    const { instanceDaSessao, extractIncomingFromDapi, fetchIncomingMediaBase64Dapi } = await import("@/lib/dapiMsg");
+    const instance = await instanceDaSessao(String(ev?.sessionId || ""));
+    if (!instance) return NextResponse.json({ ok: true }); // sessão só de ligação: mensagens seguem pela Evolution/WAHA
+    const m = extractIncomingFromDapi(ev);
+    if (m.editada) return NextResponse.json({ ok: true });
+    const { processIncomingMessage } = await import("@/lib/webhookCommon");
+    await processIncomingMessage({
+      instance,
+      fromMe: m.fromMe,
+      isGroup: m.isGroup,
+      number: m.number,
+      numeroEhLid: m.numeroEhLid,
+      pushName: m.pushName,
+      text: m.text,
+      media: m.media,
+      location: m.location,
+      contacts: m.contacts,
+      downloadMedia: m.media?.url ? () => fetchIncomingMediaBase64Dapi(m.media.url) : null,
+      waMessageId: m.waMessageId,
+    });
+    return NextResponse.json({ ok: true });
+  }
   if (tipo.startsWith("call.") && d.callId) {
     const files = d.files || {};
     const url = typeof (files.full || d.url) === "string" ? files.full || d.url : null;
