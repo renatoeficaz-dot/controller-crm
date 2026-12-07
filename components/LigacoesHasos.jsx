@@ -24,7 +24,7 @@ const PERIODOS = [
   { k: "mes", rotulo: "Este mês" },
 ];
 
-export default function LigacoesHasos({ ini: iniProp, fim: fimProp, titulo = "Ligações pela Hasos (por dia)", aberta = false }) {
+export default function LigacoesHasos({ ini: iniProp, fim: fimProp, titulo = "Ligações pelo WhatsApp (por dia)", aberta = false }) {
   const proprio = !iniProp || !fimProp;
   const [periodo, setPeriodo] = useState("30");
   const hoje = hojeBR();

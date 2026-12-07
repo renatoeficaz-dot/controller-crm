@@ -725,6 +725,8 @@ model Config {
   // Catta API (dono do telefone dos contatos de referência) — chave só pelo painel; ligada/desligada aqui.
   wavoipToken              String? // token do dispositivo Wavoip (ligação pelo WhatsApp) — substituído pela Hasos
   hasosApiKey              String? // chave de API da Hasos (hs_live_...): ligação pelo WhatsApp com 2+ números
+  dapiApiKey               String? // chave de API da D-API (ligação pelo WhatsApp via WebRTC no navegador); com ela o botão Ligar usa a D-API no lugar da Hasos
+  dapiWebhookSegredo       String? // segredo do caminho do webhook de chamadas da D-API (a D-API não assina o webhook)
   cattaApiKey              String?
   cattaAtivo               Boolean @default(false)
   // CNPJá (opcional): sem chave usa a API aberta (limite ~5/min).
@@ -2022,6 +2024,9 @@ model HasosChamada {
   durationSec    Int?
   userId         String?
   sincronizadaEm DateTime  @default(now())
+  provedor       String    @default("hasos") // "hasos" | "dapi"
+  contactId      String?
+  gravacaoUrl    String? // D-API: gravação da ligação atendida (WAV)
 
   @@index([startedAt])
 }

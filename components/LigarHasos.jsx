@@ -20,7 +20,13 @@ const registrarDisparo = (instanceId, telefone, ok, erro) => {
 const lerSalvo = () => { try { return localStorage.getItem("hasosInstancia") || ""; } catch { return ""; } };
 const gravarSalvo = (v) => { try { localStorage.setItem("hasosInstancia", v); } catch {} };
 
-export default function LigarHasos({ phone, name, fallback, className = "", title = "Ligar pelo WhatsApp", wrapperClass = "hidden md:inline-flex" }) {
+// D-API: o servidor inicia a ligação (POST /api/dapi/ligar → callId + wsUrl) e o áudio vai por WebRTC aqui no navegador
+// (LiveCall do d-api-sdk). O navegador também avisa o servidor do que aconteceu (atendeu/terminou/gravação), como reserva do webhook.
+const avisarDapi = (callId, corpo) => {
+  fetch(`/api/dapi/chamada/${encodeURIComponent(callId)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) }).catch(() => {});
+};
+
+export default function LigarHasos({ phone, name, contactId, fallback, className = "", title = "Ligar pelo WhatsApp", wrapperClass = "hidden md:inline-flex" }) {
   const [menu, setMenu] = useState(null); // lista de números conectados para escolher
   const [carregando, setCarregando] = useState(false);
   const [chamada, setChamada] = useState(null); // { estado, nome, numero, de, msg, desde }
@@ -59,6 +65,18 @@ export default function LigarHasos({ phone, name, fallback, className = "", titl
     if (carregando || ["preparando", "chamando", "conversando"].includes(chamada?.estado)) return;
     setCarregando(true);
     try {
+      // D-API configurada tem preferência; sem chave dela, segue a Hasos como antes.
+      const dapi = await fetch("/api/dapi/sessoes", { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+      if (dapi?.configurado) {
+        if (dapi.erro) { mostrar({ estado: "erro", msg: dapi.erro }, 8000); return; }
+        const ok = (dapi.sessoes || []).filter((i) => i.status === "CONNECTED").map((i) => ({ ...i, provedor: "dapi" }));
+        if (!ok.length) {
+          mostrar({ estado: "erro", msg: (dapi.sessoes || []).length ? "Nenhum número liberado para você está conectado na D-API agora." : "Nenhum número liberado para você ligar. Peça ao administrador (Configurações → Usuários) ou conecte os números na D-API." }, 8000);
+          return;
+        }
+        setMenu(ok);
+        return;
+      }
       const r = await fetch("/api/hasos/instancias").then((x) => x.json()).catch(() => null);
       if (!r?.configurado) { fallback?.(); return; }
       if (r.erro) { mostrar({ estado: "erro", msg: r.erro }, 6000); return; }
@@ -87,6 +105,7 @@ export default function LigarHasos({ phone, name, fallback, className = "", titl
     };
     baseRef.current = base;
     mostrar({ ...base, estado: "preparando" });
+    if (inst.provedor === "dapi") { await iniciarDapi(inst, numero, base); return; }
     try {
       const d = await obterDiscador(inst);
       phoneRef.current = d;
@@ -106,7 +125,67 @@ export default function LigarHasos({ phone, name, fallback, className = "", titl
     }
   }
 
+  async function iniciarDapi(inst, numero, base) {
+    const r = await fetch("/api/dapi/ligar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: inst.id, telefone: numero, contactId: contactId || null }) })
+      .then(async (x) => ({ ok: x.ok, d: await x.json().catch(() => null) })).catch(() => ({ ok: false, d: null }));
+    if (!r.ok || !r.d?.callId) {
+      baseRef.current = null;
+      mostrar({ ...base, estado: "erro", msg: r.d?.error || "A D-API não iniciou a ligação." }, 12000);
+      return;
+    }
+    const { callId, wsUrl } = r.d;
+    let call;
+    try {
+      const { LiveCall } = await import("d-api-sdk");
+      call = await LiveCall.connect(callId, wsUrl, { transport: "webrtc" });
+    } catch (e) {
+      baseRef.current = null;
+      avisarDapi(callId, { tipo: "ended", motivo: "erro_navegador" });
+      const semMic = /permission|notallowed|denied/i.test(String(e?.name || "") + String(e?.message || ""));
+      mostrar({ ...base, estado: "erro", msg: semMic ? "Libere o microfone do navegador para ligar." : "Não foi possível abrir o áudio da ligação." }, 10000);
+      return;
+    }
+    phoneRef.current = { dapi: call, callId };
+    mostrar({ ...base, estado: "chamando" });
+    let encerrou = false;
+    const fim = (motivo) => {
+      if (encerrou) return;
+      encerrou = true;
+      baseRef.current = null;
+      mostrar({ ...base, estado: "encerrada", msg: motivo }, 4000);
+    };
+    call.on("event", (ev) => {
+      const t = ev?.type;
+      if (t === "ringing") mostrar({ ...base, estado: "chamando", msg: "Tocando…" });
+      else if (t === "accepted" || t === "connected") {
+        if (baseRef.current) { setSeg(0); mostrar({ ...base, estado: "conversando", desde: Date.now() }); }
+        avisarDapi(callId, { tipo: "connected" });
+      }
+    });
+    call.on("ended", (ev) => {
+      const t = ev?.type === "not_answered" ? "not_answered" : "ended";
+      avisarDapi(callId, { tipo: t, motivo: ev?.reason || null });
+      fim(t === "not_answered" ? "Não atendeu" : ev?.reason === "rejected" ? "Recusou a ligação" : null);
+      // A gravação chega depois do fim: o socket fica aberto um pouco; fecha sozinho se ela não vier.
+      setTimeout(() => { try { call.close(); } catch {} }, 30000);
+    });
+    call.on("recording", (rec) => {
+      const url = rec?.files?.full || rec?.url;
+      if (url) avisarDapi(callId, { tipo: "recording", gravacaoUrl: url });
+      try { call.close(); } catch {}
+    });
+    call.on("close", () => fim(null));
+  }
+
   async function desligar() {
+    if (phoneRef.current?.dapi) {
+      const { dapi } = phoneRef.current;
+      try { dapi.hangup(); } catch {}
+      setTimeout(() => { try { dapi.close(); } catch {} }, 5000);
+      baseRef.current = null;
+      mostrar(chamada ? { ...chamada, estado: "encerrada" } : null, 3000);
+      return;
+    }
     try { await phoneRef.current?.call?.hangup(); } catch {}
     baseRef.current = null;
     mostrar(chamada ? { ...chamada, estado: "encerrada" } : null, 3000);
@@ -163,9 +242,9 @@ export default function LigarHasos({ phone, name, fallback, className = "", titl
           </div>
           <p className={`mt-1.5 text-xs font-medium ${chamada.estado === "erro" ? "text-red-600" : chamada.estado === "conversando" ? "text-emerald-600" : "text-slate-500"}`}>
             {chamada.estado === "preparando" && "Preparando a ligação…"}
-            {chamada.estado === "chamando" && "Chamando… (libere o microfone se o navegador pedir)"}
+            {chamada.estado === "chamando" && (chamada.msg || "Chamando… (libere o microfone se o navegador pedir)")}
             {chamada.estado === "conversando" && `Em chamada · ${tempo}`}
-            {chamada.estado === "encerrada" && "Chamada encerrada"}
+            {chamada.estado === "encerrada" && (chamada.msg ? `Chamada encerrada · ${chamada.msg}` : "Chamada encerrada")}
             {chamada.estado === "erro" && (chamada.msg || "Não foi possível ligar.")}
           </p>
           {ativa && (

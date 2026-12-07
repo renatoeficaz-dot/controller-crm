@@ -2636,6 +2636,7 @@ export default function ContactModal({ contactId, onClose, onChanged, abrirNovaT
               <LigarHasos
                 phone={form.phone}
                 name={form.name}
+                contactId={contactId}
                 fallback={() => window.open("https://wa.me/" + String(form.phone).replace(/\D/g, ""), "_blank")}
                 // Visível também no celular: a ligação pelo botão fica registrada (quem ligou, atendeu, duração); a feita no WhatsApp do aparelho não.
                 wrapperClass="inline-flex"

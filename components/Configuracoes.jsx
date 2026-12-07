@@ -996,7 +996,7 @@ function Usuarios() {
 
                   <div>
                     <span className="text-xs text-slate-400">WhatsApp que pode usar para ligar</span>
-                    <p className="text-[11px] text-slate-300 mb-1.5">Nenhum marcado = pode ligar por todos os números conectados na Hasos. Admin sempre pode todos.</p>
+                    <p className="text-[11px] text-slate-300 mb-1.5">Nenhum marcado = pode ligar por todos os números conectados (D-API ou Hasos). Admin sempre pode todos.</p>
                     <div className="grid grid-cols-2 gap-1.5">
                       {numeros.map((n) => {
                         const on = form.numerosLigacao.includes(n.id);
@@ -4813,7 +4813,8 @@ function MetaAdsConfig() {
 // Tokens dos provedores de IA (texto/transcrição na DeepInfra; voz opcionalmente
 // em Fish Audio ou ElevenLabs — cada agente escolhe qual usar).
 function TokenDeepInfra() {
-  const [tokens, setTokens] = useState({ deepinfraApiKey: "", fishAudioApiKey: "", elevenLabsApiKey: "", cattaApiKey: "", wavoipToken: "", hasosApiKey: "", cattaAtivo: false });
+  const [tokens, setTokens] = useState({ deepinfraApiKey: "", fishAudioApiKey: "", elevenLabsApiKey: "", cattaApiKey: "", wavoipToken: "", hasosApiKey: "", dapiApiKey: "", cattaAtivo: false });
+  const [dapiTeste, setDapiTeste] = useState(null); // { carregando } | { ok, sessoes } | { ok:false, error }
   const [catta, setCatta] = useState(null); // { ok, creditos, podeBuscar, situacao } | { ok:false, erro }
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -4828,6 +4829,7 @@ function TokenDeepInfra() {
         cattaApiKey: d?.cattaApiKey || "",
         wavoipToken: d?.wavoipToken || "",
         hasosApiKey: d?.hasosApiKey || "",
+        dapiApiKey: d?.dapiApiKey || "",
         cattaAtivo: !!d?.cattaAtivo,
       });
     }).catch(() => {});
@@ -4881,13 +4883,33 @@ function TokenDeepInfra() {
       <Field label="API Key — Fish Audio (voz, opcional)" value={tokens.fishAudioApiKey} onChange={(v) => setTokens((t) => ({ ...t, fishAudioApiKey: v }))} placeholder="fa-..." />
       <Field label="API Key — ElevenLabs (voz, opcional)" value={tokens.elevenLabsApiKey} onChange={(v) => setTokens((t) => ({ ...t, elevenLabsApiKey: v }))} placeholder="sk_..." />
       <div className="border-t border-slate-100 pt-3 space-y-2">
-        <p className="text-xs font-medium text-slate-600">Hasos — ligar pelo WhatsApp</p>
+        <p className="text-xs font-medium text-slate-600">D-API — ligar pelo WhatsApp (principal)</p>
+        <p className="text-[11px] text-slate-400">
+          Com a chave da <a href="https://d-api.cloud" target="_blank" rel="noreferrer" className="underline text-emerald-600">D-API</a> (Minha Conta → Perfil → Chave de API — <strong>não</strong> a que começa com pk_live_), o botão <strong>Ligar</strong> liga pelo WhatsApp direto no navegador, com gravação.
+          Tem preferência sobre a Hasos. Cada número conectado na D-API faz 1 ligação por vez. Salve, depois clique em <strong>Ativar registro das ligações</strong>.
+        </p>
+        <Field label="Chave de API — D-API" value={tokens.dapiApiKey} onChange={(v) => setTokens((t) => ({ ...t, dapiApiKey: v }))} placeholder="chave da conta (64 caracteres)" />
+        {tokens.dapiApiKey ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={async () => { setDapiTeste({ carregando: true }); setDapiTeste(await fetch("/api/dapi/configurar").then((r) => r.json()).catch(() => ({ ok: false, error: "Falha ao consultar." }))); }} className="text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">Testar chave</button>
+            <button type="button" onClick={async () => { setDapiTeste({ carregando: true }); setDapiTeste(await fetch("/api/dapi/configurar", { method: "POST" }).then((r) => r.json()).catch(() => ({ ok: false, error: "Falha ao configurar." }))); }} className="text-[11px] px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Ativar registro das ligações</button>
+            {dapiTeste?.carregando && <span className="text-[11px] text-slate-400">Consultando…</span>}
+            {dapiTeste && !dapiTeste.carregando && (
+              <span className={`text-[11px] ${dapiTeste.ok ? "text-emerald-600" : "text-red-600"}`}>
+                {dapiTeste.error || (dapiTeste.sessoes || []).map((x) => `${x.id}${x.phone ? " (" + x.phone + ")" : ""}${x.status ? " " + x.status.toLowerCase() : ""}${x.ok === false ? " — erro: " + x.erro : x.ok ? " — ok" : ""}`).join(" · ") || "Nenhum número na D-API."}
+              </span>
+            )}
+          </div>
+        ) : null}
+      </div>
+      <div className="border-t border-slate-100 pt-3 space-y-2">
+        <p className="text-xs font-medium text-slate-600">Hasos — ligar pelo WhatsApp (reserva)</p>
         <p className="text-[11px] text-slate-400">
           Com a chave de API da <a href="https://hasos.com.br/settings/api-keys" target="_blank" rel="noreferrer" className="underline text-emerald-600">Hasos</a>, o botão <strong>Ligar</strong> do Chat liga pelo WhatsApp direto no navegador, escolhendo qual dos números conectados usar. Conecte os números no painel da Hasos (Dispositivos). Sem chave, o botão usa o Wavoip (se houver token) ou só abre a conversa no WhatsApp.
         </p>
         <Field label="Chave de API — Hasos" value={tokens.hasosApiKey} onChange={(v) => setTokens((t) => ({ ...t, hasosApiKey: v }))} placeholder="hs_live_..." />
         <Field label="Token do dispositivo — Wavoip (antigo, reserva)" value={tokens.wavoipToken} onChange={(v) => setTokens((t) => ({ ...t, wavoipToken: v }))} placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" />
-        {tokens.hasosApiKey ? <LigacoesHasos aberta /> : null}
+        {tokens.hasosApiKey || tokens.dapiApiKey ? <LigacoesHasos aberta titulo="Ligações pelo WhatsApp (por dia)" /> : null}
       </div>
       <div className="border-t border-slate-100 pt-3 space-y-2">
         <p className="text-xs font-medium text-slate-600">Catta — dono do telefone dos contatos de referência</p>

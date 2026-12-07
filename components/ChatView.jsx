@@ -1859,8 +1859,9 @@ export default function ChatView() {
                 <LigarHasos
                   phone={selected.phone}
                   name={selected.name}
+                  contactId={selected.id}
                   fallback={() => ligarWhatsapp(selected.phone, selected.name)}
-                  title="Ligar pelo WhatsApp (Hasos). Sem chave configurada, usa o Wavoip ou abre a conversa no WhatsApp"
+                  title="Ligar pelo WhatsApp (D-API ou Hasos). Sem chave configurada, usa o Wavoip ou abre a conversa no WhatsApp"
                   className="flex shrink-0 items-center gap-1 text-xs font-medium rounded-full px-2.5 py-1 border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-50"
                 />
               )}
@@ -1912,6 +1913,7 @@ export default function ChatView() {
                 <LigarHasos
                   phone={selected.phone}
                   name={selected.name}
+                  contactId={selected.id}
                   fallback={() => ligarWhatsapp(selected.phone, selected.name)}
                   wrapperClass="inline-flex"
                   className="flex shrink-0 items-center gap-1 text-xs font-medium rounded-full px-2.5 py-1 border border-slate-200 text-slate-500 disabled:opacity-50"

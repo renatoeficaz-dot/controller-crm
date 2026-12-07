@@ -20,7 +20,7 @@ async function getConfig() {
 // entregava a API key da Evolution pra qualquer usuário logado.
 const CAMPOS_SECRETOS = [
   "evolutionApiKey", "wahaApiKey", "deepinfraApiKey",
-  "fishAudioApiKey", "elevenLabsApiKey", "cattaApiKey", "wavoipToken", "hasosApiKey", "cnpjaApiKey", "dataApiKey", "snoopApiKey",
+  "fishAudioApiKey", "elevenLabsApiKey", "cattaApiKey", "wavoipToken", "hasosApiKey", "dapiApiKey", "dapiWebhookSegredo", "cnpjaApiKey", "dataApiKey", "snoopApiKey",
   // O token do webhook entra aqui também: se vazasse pra qualquer usuário
   // logado, a trava do webhook viraria enfeite — bastaria ler o token e
   // continuar injetando mensagem falsa.
@@ -54,7 +54,7 @@ const CAMPOS_METAS = [
 // Chaves que nem o admin vê depois de salvas (URLs, código da calculadora e verify tokens que a pessoa precisa copiar continuam visíveis).
 const SEGREDOS_MASCARADOS_ADMIN = [
   "evolutionApiKey", "wahaApiKey", "deepinfraApiKey", "fishAudioApiKey", "elevenLabsApiKey", "cattaApiKey", "wavoipToken",
-  "hasosApiKey", "cnpjaApiKey", "dataApiKey", "snoopApiKey", "webhookToken", "wabaAppSecret", "metaAdsAppSecret", "metaAdsPageToken",
+  "hasosApiKey", "dapiApiKey", "dapiWebhookSegredo", "cnpjaApiKey", "dataApiKey", "snoopApiKey", "webhookToken", "wabaAppSecret", "metaAdsAppSecret", "metaAdsPageToken",
 ];
 const CAMPOS_AUDITADOS = ["honorariosPct", "multaPct", "iaGlobalPausada", "dataApiAtivo", "snoopAtivo", "snoopOpcoes", ...CAMPOS_METAS, ...CAMPOS_SECRETOS];
 
@@ -201,6 +201,7 @@ export async function PATCH(req) {
   }
   if ("wavoipToken" in body) data.wavoipToken = texto(body.wavoipToken) || null;
   if ("hasosApiKey" in body) data.hasosApiKey = texto(body.hasosApiKey) || null;
+  if ("dapiApiKey" in body) data.dapiApiKey = texto(body.dapiApiKey).trim() || null;
   if ("cattaApiKey" in body) data.cattaApiKey = texto(body.cattaApiKey) || null;
   if ("cattaAtivo" in body) data.cattaAtivo = !!body.cattaAtivo;
   if ("fishAudioApiKey" in body) data.fishAudioApiKey = texto(body.fishAudioApiKey) || null;
