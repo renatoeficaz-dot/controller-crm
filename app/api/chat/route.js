@@ -118,6 +118,7 @@ async function montarLista(user, mostrarArquivadas) {
       parcelas: c.parcelas,
       ultimoPagamentoEm: c.ultimoPagamentoEm,
       cicloAtual: c.cicloAtual,
+      numeroCobranca: c.numeroCobranca || null,
       chatFixado: c.chatFixado,
       chatArquivado: c.chatArquivado,
       tarefasPendentes: c.tasks || [],
