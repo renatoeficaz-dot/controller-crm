@@ -6,6 +6,18 @@ import { useEffect, useState } from "react";
 // liga pela D-API a cada 30 min (seg–sáb, 8h–20h) até o lead responder no WhatsApp.
 const hora = (d) => (d ? new Date(d).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "") : "");
 
+// Como mostrar cada ligação no balão: atendeu (com duração), não atendeu, recusou ou falhou ao ligar.
+function statusLig(l) {
+  const st = String(l.status || "").toLowerCase();
+  const mot = String(l.motivo || "").toLowerCase();
+  const dur = l.duracao ? ` · ${Math.floor(l.duracao / 60)}:${String(l.duracao % 60).padStart(2, "0")}` : "";
+  if (st === "falhou") return { texto: `Não ligou${l.motivo ? ` (${l.motivo})` : ""}`, cor: "text-red-600" };
+  if (l.duracao > 0 || /accept|answer|atend|connected/.test(st + mot)) return { texto: `Atendeu${dur}`, cor: "text-emerald-600" };
+  if (/reject|recus|declin|busy|ocupad/.test(st + mot)) return { texto: "Recusou", cor: "text-orange-600" };
+  if (/calling|ringing|chamando/.test(st)) return { texto: "Chamando…", cor: "text-slate-500" };
+  return { texto: "Não atendeu", cor: "text-slate-500" };
+}
+
 export default function ModoPerturbacao({ contactId }) {
   const [s, setS] = useState(null);
   const [aberto, setAberto] = useState(false);
@@ -57,6 +69,19 @@ export default function ModoPerturbacao({ contactId }) {
           <span className="block font-semibold text-orange-700 mb-1">Modo perturbação ligado</span>
           <span className="block">{etapa}</span>
           {s.avisoDapi && <span className="block mt-1 text-red-600">⚠ Ligações paradas: {s.avisoDapi}.</span>}
+          <span className="block mt-2 font-semibold text-slate-700">Ligações nesta perturbação ({s.ligacoes?.length || 0})</span>
+          {s.ligacoes?.length ? (
+            <span className="block max-h-40 overflow-y-auto mt-1 divide-y divide-slate-100">
+              {s.ligacoes.map((l, i) => (
+                <span key={i} className="flex justify-between gap-2 py-1">
+                  <span className="shrink-0 text-slate-500">{hora(l.em)}</span>
+                  <span className={`text-right ${statusLig(l).cor}`}>{statusLig(l).texto}</span>
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className="block text-slate-400 mt-0.5">Nenhuma ligação ainda.</span>
+          )}
           <span className="block text-[11px] text-slate-400 mt-1">Desde {hora(s.perturbacaoInicio)}{s.perturbacaoPor ? ` · por ${s.perturbacaoPor}` : ""}. Para sozinho quando o lead responder (ou em 48h).</span>
           <button type="button" onClick={() => alternar(false)} className="mt-2 w-full rounded-lg bg-slate-800 text-white py-1.5 hover:bg-slate-700">Desligar</button>
         </span>
