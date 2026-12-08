@@ -1,4 +1,5 @@
 "use client";
+import { numeroMaisUsado } from "@/lib/numeroMaisUsado";
 
 import LigarHasos from "./LigarHasos";
 import ModoPerturbacao from "./ModoPerturbacao";
@@ -586,8 +587,8 @@ export default function ContactModal({ contactId, onClose, onChanged, abrirNovaT
   }, [contactId]);
   useEffect(() => {
     if (instanceDefaultedForRef.current === contactId) return;
-    // Padrão = último número que ENVIOU mensagem pra esse cliente (se nunca enviamos, o da última mensagem recebida).
-    const lastWithInstance = [...messages].reverse().find((m) => m.instance && m.fromMe) || [...messages].reverse().find((m) => m.instance);
+    // Padrão = número que MAIS enviou mensagem pra esse cliente (empate: o último usado; nunca enviamos: o que mais recebeu).
+    const lastWithInstance = { instance: numeroMaisUsado(messages, numbers) };
     const fixo = numbers.find((n) => n.instance === contact?.numeroCobranca)?.instance;
     setSelectedInstance(fixo || lastWithInstance?.instance || numbers[0]?.instance || "");
     if (!contact) return; // espera o lead carregar (para respeitar o "Cobrando por")

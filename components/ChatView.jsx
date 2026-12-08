@@ -1,4 +1,5 @@
 "use client";
+import { numeroMaisUsado } from "@/lib/numeroMaisUsado";
 
 import { rolarAteOFim } from "@/lib/rolar";
 import { CHECKLIST_DOC } from "@/lib/checklistDoc";
@@ -819,8 +820,8 @@ export default function ChatView() {
   }, [selectedId]);
   useEffect(() => {
     if (!selectedId || instanceDefaultedForRef.current === selectedId) return;
-    // Padrão = último número que ENVIOU mensagem pra esse cliente (se nunca enviamos, o da última mensagem recebida).
-    const lastWithInstance = [...messages].reverse().find((m) => m.instance && m.fromMe) || [...messages].reverse().find((m) => m.instance);
+    // Padrão = número que MAIS enviou mensagem pra esse cliente (empate: o último usado; nunca enviamos: o que mais recebeu).
+    const lastWithInstance = { instance: numeroMaisUsado(messages, numbers) };
     const ct = contact?.id === selectedId ? contact : null;
     const fixo = numbers.find((n) => n.instance === ct?.numeroCobranca)?.instance;
     setSelectedInstance(fixo || lastWithInstance?.instance || numbers[0]?.instance || "");

@@ -16,6 +16,8 @@ export async function POST(req, { params }) {
   const ev = await req.json().catch(() => null);
   const tipo = String(ev?.event || "");
   const d = ev?.data || {};
+  // Diagnóstico (temporário): formato do evento que a D-API manda, sem texto de mensagem.
+  if (!tipo.startsWith("call.")) console.log("[dapi-webhook]", tipo, ev?.sessionId, JSON.stringify({ ...d, text: undefined, body: undefined, message: d.message ? "<msg>" : undefined, content: undefined }).slice(0, 400));
 
   // Conversas (só números com provider "dapi" no CRM): ✓✓ e mensagens recebidas / enviadas pelo celular.
   if (tipo === "message.delivered" || tipo === "message.read") {
