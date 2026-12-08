@@ -154,7 +154,9 @@ function situacaoContato(c) {
   let vencida = false;
   let hojeVence = false;
   for (const p of parcelas) {
-    if (p.paid) continue;
+    // Valor travado (troca de horário/alteração) não conta como atraso — mesmo critério do Kanban e de lib/finance.js.
+    // Antes o chat mostrava "Atrasado" para um lead que o Kanban mostrava em dia.
+    if (p.paid || p.valorFixado) continue;
     const d = new Date(p.dueDate).toISOString().slice(0, 10);
     if (d < hoje) vencida = true;
     else if (d === hoje) hojeVence = true;
@@ -235,6 +237,7 @@ export default function ChatView() {
   // setInterval e, se lesse o state direto, ficaria preso na versão do
   // primeiro render (closure velha) e mandaria sempre o mesmo "desde".
   const messagesRef = useRef([]);
+  const mensagensCarregadasRef = useRef(null); // conversa cuja lista de mensagens já veio completa (mesmo vazia)
   useEffect(() => { messagesRef.current = messages; }, [messages]);
 
   // Dados pra edição do lead
@@ -768,6 +771,7 @@ export default function ChatView() {
       });
     } else {
       setMessages(msgs);
+      mensagensCarregadasRef.current = requestedId;
     }
   }, [selectedId]);
 
@@ -822,7 +826,8 @@ export default function ChatView() {
     setSelectedInstance(fixo || lastWithInstance?.instance || numbers[0]?.instance || "");
     if (!ct) return; // espera o lead carregar (para respeitar o "Cobrando por")
     // Só trava depois que as mensagens carregaram: travar com a lista ainda vazia deixava sempre o 1º número, mesmo a conversa sendo de outro.
-    if (messages.length > 0) instanceDefaultedForRef.current = selectedId;
+    // Conversa sem nenhuma mensagem também trava (antes o "Enviar por" voltava sozinho a cada 4s, desfazendo a escolha).
+    if (messages.length > 0 || mensagensCarregadasRef.current === selectedId) instanceDefaultedForRef.current = selectedId;
   }, [messages, selectedId, numbers, contact]);
 
   const userRolouRef = useRef(false);

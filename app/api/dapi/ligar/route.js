@@ -24,7 +24,8 @@ export async function POST(req) {
   if (!permitidas.some((x) => x.id === sessionId)) return NextResponse.json({ error: "Você não tem permissão para ligar por este número." }, { status: 403 });
 
   // Lead com número fixado ("Cobrando por"): só liga por ele.
-  const cid = texto(body.contactId).slice(0, 40);
+  // Sem contactId (ligação feita de outra tela), acha o lead pelo telefone: antes, sem o id, a trava do "Cobrando por" não valia.
+  const cid = texto(body.contactId).slice(0, 40) || (await prisma.contact.findFirst({ where: { excluidoEm: null, numeroCobranca: { not: null }, phone: { endsWith: fone.slice(-8) } }, select: { id: true } }))?.id || "";
   if (cid) {
     const ct = await prisma.contact.findUnique({ where: { id: cid }, select: { numeroCobranca: true } });
     const fixo = ct?.numeroCobranca ? await prisma.whatsappNumber.findFirst({ where: { instance: ct.numeroCobranca }, select: { number: true, label: true } }) : null;

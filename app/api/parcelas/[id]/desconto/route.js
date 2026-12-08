@@ -38,6 +38,7 @@ export async function POST(req, { params }) {
   }
 
   await prisma.parcela.update({ where: { id }, data: { amount: valorPedido, valorFixado: true } });
+  await (await import("@/lib/quitarSeCoberta")).quitarSeCoberta(id, user?.name);
 
   const solicitacao = await prisma.solicitacaoDesconto.create({
     data: {

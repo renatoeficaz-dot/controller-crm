@@ -213,14 +213,8 @@ async function mover(req, { params }) {
 
     const updated = await prisma.contact.update({ where: { id }, data });
 
-    // Lead que vai para "Venda perdida" sem ter pago nada: as parcelas em aberto saem da cobrança (some "atrasada",
-    // lembretes e a receber) — senão o cliente que desistiu continua aparecendo como inadimplente.
-    if (stage.name === "Venda perdida" && trocandoDeEtapa) {
-      await prisma.parcela.updateMany({
-        where: { contactId: id, paid: false, renegociada: false, valorPago: 0 },
-        data: { renegociada: true },
-      }).catch(() => {});
-    }
+    // Trocar de etapa NUNCA mexe nas parcelas (decisão do Renato, 07/12/2026). Antes, ir para "Venda perdida" marcava como
+    // renegociadas todas as parcelas em aberto — até de cliente que já tinha pago parte — e elas sumiam do card e da cobrança.
   
     if (trocandoDeEtapa) {
       await prisma.etapaLog.create({

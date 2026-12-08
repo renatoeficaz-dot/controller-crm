@@ -26,7 +26,8 @@ export async function POST(req, { params }) {
   if (parcela.paid) return NextResponse.json({ error: "Essa parcela já está paga." }, { status: 400 });
 
   const user = await getCurrentUser().catch(() => null);
-  const atualizada = await prisma.parcela.update({ where: { id }, data: { amount: novoValor, valorFixado: true } });
+  let atualizada = await prisma.parcela.update({ where: { id }, data: { amount: novoValor, valorFixado: true } });
+  if (await (await import("@/lib/quitarSeCoberta")).quitarSeCoberta(id, user?.name)) atualizada = await prisma.parcela.findUnique({ where: { id } });
 
   registrarAuditoria({
     usuario: user?.name,

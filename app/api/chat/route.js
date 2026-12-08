@@ -70,8 +70,9 @@ async function montarLista(user, mostrarArquivadas) {
       stageId: true,
       stage: { select: { id: true, name: true } },
       tags: { select: { id: true, name: true, color: true } },
-      parcelas: { select: { dueDate: true, paid: true, ciclo: true, renegociada: true, paidAt: true, valorPagoEm: true } },
+      parcelas: { select: { dueDate: true, paid: true, ciclo: true, renegociada: true, paidAt: true, valorPagoEm: true, valorFixado: true } },
       ultimoPagamentoEm: true,
+      numeroCobranca: true, // "Cobrando por": o botão Ligar da lista já respeita antes de o lead carregar
       cicloAtual: true,
       chatFixado: true,
       chatArquivado: true,

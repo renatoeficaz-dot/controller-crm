@@ -66,7 +66,7 @@ export default function LigarHasos({ phone, name, contactId, numeroFixo = null, 
     if (!numeroFixo?.number) return { lista };
     const f8 = (v) => soDigitos(v).slice(-8);
     const so = lista.filter((i) => f8(i.phone) && f8(i.phone) === f8(numeroFixo.number));
-    if (!so.length) return { erro: `Este lead está sendo cobrado pelo ${numeroFixo.label || "número fixado"}, e ele não está conectado para ligar agora.` };
+    if (!so.length) return { erro: `Este lead está sendo cobrado pelo ${numeroFixo.label || "número fixado"}, e ele não está disponível para você ligar agora (desconectado ou sem permissão sua para ligar por ele).` };
     return { lista: so, direto: so.length === 1 };
   }
 

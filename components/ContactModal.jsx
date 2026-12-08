@@ -591,8 +591,9 @@ export default function ContactModal({ contactId, onClose, onChanged, abrirNovaT
     const fixo = numbers.find((n) => n.instance === contact?.numeroCobranca)?.instance;
     setSelectedInstance(fixo || lastWithInstance?.instance || numbers[0]?.instance || "");
     if (!contact) return; // espera o lead carregar (para respeitar o "Cobrando por")
-    // Só trava depois que as mensagens carregaram: travar com a lista ainda vazia deixava sempre o 1º número, mesmo a conversa sendo de outro.
-    if (messages.length > 0) instanceDefaultedForRef.current = contactId;
+    // As mensagens chegam junto com o lead: carregado o lead, trava. Antes só travava com mensagens, e num lead sem conversa
+    // o "Enviar por" voltava sozinho para o 1º número a cada atualização, desfazendo a escolha da pessoa.
+    instanceDefaultedForRef.current = contactId;
   }, [messages, contactId, numbers, contact?.numeroCobranca]);
 
   async function gerarLinkVideoChamada() {

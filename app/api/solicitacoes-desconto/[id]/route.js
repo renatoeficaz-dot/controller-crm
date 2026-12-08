@@ -26,6 +26,7 @@ export async function PATCH(req, { params }) {
       if (!parcela) return NextResponse.json({ error: "Parcela não existe mais." }, { status: 404 });
       if (parcela.paid) return NextResponse.json({ error: "Essa parcela já foi paga — não dá mais pra aplicar o desconto." }, { status: 400 });
       await prisma.parcela.update({ where: { id: parcela.id }, data: { amount: solicitacao.valorPedido } });
+      await (await import("@/lib/quitarSeCoberta")).quitarSeCoberta(parcela.id, user.name);
     }
   
     const atualizada = await prisma.solicitacaoDesconto.update({

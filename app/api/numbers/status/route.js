@@ -23,7 +23,7 @@ export async function GET() {
       const state = n.provider === "waba"
         ? await (await import("@/lib/waba")).stateWaba(n)
         : n.provider === "dapi"
-        ? await (await import("@/lib/dapiMsg")).stateDapi(n)
+        ? await (await import("@/lib/dapiMsg")).stateDapi(n).then((s) => (s === "sem-chave" ? "close" : s))
         : n.provider === "waha"
         ? await sessionStateWaha(wahaBase, wahaApikey, n.instance)
         : await instanceState(base, apikey, n.instance);
