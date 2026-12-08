@@ -103,16 +103,21 @@ export async function PATCH(req, { params }) {
     // Vincular um lançamento de outro valor "conferia" dinheiro que não bate com o extrato.
     if (Math.abs((l.amount || 0) - (mov.valor || 0)) > 0.01) return NextResponse.json({ error: `O lançamento é de R$ ${l.amount.toFixed(2)} e o movimento do extrato é de R$ ${mov.valor.toFixed(2)}.` }, { status: 400 });
     if (!(await reservar(id))) return jaResolvido();
-    await prisma.$transaction([
-      prisma.extratoMovimento.update({ where: { id }, data: { status: "conciliado", lancamentoId: l.id, ...base } }),
-      prisma.lancamento.update({ where: { id: l.id }, data: { conciliadoEm: agora } }),
-    ]);
+    // Dois Pix vinculados ao mesmo lançamento ao mesmo tempo (duas abas): só um pode ficar com ele.
+    const pegou = await prisma.lancamento.updateMany({ where: { id: l.id, conciliadoEm: null }, data: { conciliadoEm: agora } });
+    if (pegou.count !== 1) {
+      await prisma.extratoMovimento.update({ where: { id }, data: { status: "pendente" } }).catch(() => {});
+      return NextResponse.json({ error: "Esse lançamento acabou de ser conferido com outro movimento." }, { status: 409 });
+    }
+    await prisma.extratoMovimento.update({ where: { id }, data: { status: "conciliado", lancamentoId: l.id, ...base } });
     return NextResponse.json({ ok: true });
   }
 
   if (acao === "ignorar") {
     if (mov.status !== "pendente") return jaResolvido();
-    await prisma.extratoMovimento.update({ where: { id }, data: { status: "ignorado", ...base } });
+    // Só ignora se ainda está pendente AGORA: um "Dar baixa" em andamento na outra aba virava "ignorado" por cima da baixa feita.
+    const r = await prisma.extratoMovimento.updateMany({ where: { id, status: "pendente" }, data: { status: "ignorado", ...base } });
+    if (r.count !== 1) return jaResolvido();
     return NextResponse.json({ ok: true });
   }
 

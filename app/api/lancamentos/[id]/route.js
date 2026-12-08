@@ -25,8 +25,9 @@ export async function PATCH(req, { params }) {
   const { id } = await params;
   const body = await lerCorpo(req);
   const type = body.type;
-  const amount = Number(body.amount);
-  if (!["entrada", "saida"].includes(type) || !amount || amount <= 0) {
+  // Valor com mais de 2 casas (10,005) ou "Infinity" passavam: o saldo das contas ficava com resto de centavo que nunca fechava.
+  const amount = Math.round(Number(body.amount) * 100) / 100;
+  if (!["entrada", "saida"].includes(type) || !Number.isFinite(amount) || amount <= 0 || amount > 10_000_000) {
     return NextResponse.json({ error: "Tipo (entrada/saida) e valor positivo obrigatórios." }, { status: 400 });
   }
   const atual = await prisma.lancamento.findUnique({ where: { id }, select: { id: true, type: true, amount: true, parcelaId: true, transferenciaId: true } });
@@ -78,14 +79,20 @@ export async function PATCH(req, { params }) {
 
 export async function DELETE(_req, { params }) {
   const { id } = await params;
-  const l = await prisma.lancamento.findUnique({ where: { id }, select: { transferenciaId: true } });
+  const l = await prisma.lancamento.findUnique({ where: { id }, select: { transferenciaId: true, parcelaId: true } });
+  // Lançamento de baixa de parcela: apagar só o caixa deixava a parcela "paga" sem o dinheiro (metas, comissão e conciliação não fechavam).
+  if (l?.parcelaId && (await prisma.parcela.findUnique({ where: { id: l.parcelaId }, select: { id: true } }))) {
+    return NextResponse.json({ error: "Esse lançamento é de uma baixa de parcela: estorne a baixa pela ficha do cliente (o lançamento sai junto)." }, { status: 409 });
+  }
   // Saída do pagamento de uma conta a pagar: apagar só o lançamento deixava a conta "paga" sem a saída no caixa.
   const conta = l ? await prisma.contaPagar.findFirst({ where: { lancamentoId: id }, select: { descricao: true } }) : null;
   if (conta) return NextResponse.json({ error: `Esse lançamento é do pagamento da conta "${conta.descricao}". Estorne a conta em Contas a pagar (o lançamento sai junto).` }, { status: 409 });
   try {
     // Transferência: os dois lados saem juntos (antes sobrava um lado e o saldo das duas contas ficava errado).
+    const ids = l?.transferenciaId ? (await prisma.lancamento.findMany({ where: { transferenciaId: l.transferenciaId }, select: { id: true } })).map((x) => x.id) : [id];
     if (l?.transferenciaId) await prisma.lancamento.deleteMany({ where: { transferenciaId: l.transferenciaId } });
     else await prisma.lancamento.delete({ where: { id } });
+    await (await import("@/lib/extratoLiberar")).liberarExtratoDosLancamentos(ids);
   } catch (err) {
     // P2025 = já não existe (ex.: excluído de novo por um segundo clique, ou
     // o "desfazer" de 5s já tinha rodado) — o resultado que importa (não

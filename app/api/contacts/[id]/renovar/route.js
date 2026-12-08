@@ -55,7 +55,8 @@ export async function POST(req, { params }) {
   const numParcelas = Number(body.parcelas) === NUM_PARCELAS_15X ? NUM_PARCELAS_15X : NUM_PARCELAS;
   const pct = numParcelas === NUM_PARCELAS_15X ? HONORARIOS_15X : (config?.honorariosPct ?? 30);
 
-  if (config?.escalonamentoAtivo && !body.forcar) {
+  // "forcar" não pula mais a trava: só o admin passa do limite (antes qualquer pessoa mandando forcar=true pulava a checagem inteira).
+  if (config?.escalonamentoAtivo) {
     // Busca o cargo direto no banco, não do cookie de sessão: o cookie
     // grava o cargo de quando a pessoa LOGOU (dura até 30 dias) — alguém
     // promovido a admin depois de logado continuava barrado aqui até
@@ -86,6 +87,10 @@ export async function POST(req, { params }) {
   const quemRenovou = await getCurrentUser().catch(() => null);
 
   // Atualiza o contato (novo ciclo + novos valores de capital)
+  // Clique duplo / duas abas: as duas renovações liam o mesmo ciclo e criavam 20 parcelas no ciclo novo (cobrança em dobro).
+  // Só a primeira consegue avançar o ciclo; a segunda recebe 409.
+  const avancou = await prisma.contact.updateMany({ where: { id, cicloAtual: contact.cicloAtual }, data: { cicloAtual: novoCiclo } });
+  if (avancou.count === 0) return NextResponse.json({ error: "Esse lead acabou de ser renovado (outra aba ou clique duplo). Atualize a tela." }, { status: 409 });
   await prisma.contact.update({
     where: { id },
     data: {
@@ -107,11 +112,7 @@ export async function POST(req, { params }) {
 
   // Cria as novas parcelas do novo ciclo — tarefa de cobrança não nasce mais
   // sozinha, quem cobra decide manualmente quando criar (Tarefas → + Tarefa).
-  for (const p of novasParcelas) {
-    await prisma.parcela.create({
-      data: { ...p, contactId: id, ciclo: novoCiclo },
-    });
-  }
+  await prisma.parcela.createMany({ data: novasParcelas.map((p) => ({ ...p, contactId: id, ciclo: novoCiclo })) });
 
   const parcelas = await prisma.parcela.findMany({
     where: { contactId: id },

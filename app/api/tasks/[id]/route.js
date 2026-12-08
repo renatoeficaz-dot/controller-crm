@@ -15,7 +15,11 @@ export async function PATCH(req, { params }) {
     if (negado) return negado;
     const body = await lerCorpo(req);
     const data = {};
-    if ("title" in body) data.title = texto(body.title);
+    if ("title" in body) {
+      // Título vazio deixava a tarefa sem nome nenhum na lista.
+      data.title = texto(body.title).trim().slice(0, 300);
+      if (!data.title) return NextResponse.json({ error: "Informe o título da tarefa." }, { status: 400 });
+    }
     if ("notes" in body) data.notes = texto(body.notes) || null;
     // dueDate null virava 01/01/1970 (new Date(null)) e texto inválido derrubava a rota com 500.
     if ("dueDate" in body) {
@@ -24,14 +28,24 @@ export async function PATCH(req, { params }) {
       data.dueDate = d;
     }
     if ("done" in body) data.done = !!body.done;
-    if ("tipoId" in body) data.tipoId = texto(body.tipoId) || null;
+    if ("tipoId" in body) {
+      data.tipoId = texto(body.tipoId) || null;
+      // Tipo apagado (id velho na tela) derrubava a gravação com erro 500.
+      if (data.tipoId && !(await prisma.taskType.count({ where: { id: data.tipoId } }))) return NextResponse.json({ error: "Tipo de tarefa não encontrado." }, { status: 400 });
+    }
     // Mover a tarefa para outro lead: só para um lead que a pessoa também pode ver (antes bastava mandar qualquer id).
     if ("contactId" in body && texto(body.contactId) && texto(body.contactId) !== _e.contactId) {
       const negadoDestino = await negarSeNaoPodeVerContato(texto(body.contactId));
       if (negadoDestino) return negadoDestino;
       data.contactId = texto(body.contactId);
+      // Tarefa passada para outro lead não pode continuar presa à parcela do lead antigo: a baixa dele fechava esta tarefa.
+      data.parcelaId = null;
     }
-    if ("responsavel" in body) data.responsavel = texto(body.responsavel) || null;
+    if ("responsavel" in body) {
+      data.responsavel = texto(body.responsavel) || null;
+      // Nome que não é de ninguém da equipe deixava a tarefa sem dono (some da lista de todo mundo que não é admin).
+      if (data.responsavel && !(await prisma.user.count({ where: { name: data.responsavel } }))) return NextResponse.json({ error: "Responsável não encontrado na equipe." }, { status: 400 });
+    }
     const task = await prisma.task.update({
       where: { id },
       data,

@@ -20,7 +20,8 @@ export async function GET() {
   const semToken = numbers.map((n) => ({ ...n, wabaAccessToken: n.wabaAccessToken ? "***" : null }));
   if (isAdmin(user)) return NextResponse.json(semToken);
 
-  const seguro = semToken.map(({ proxyUsername, proxyPassword, ...n }) => n);
+  // Endereço do proxy (IP residencial de cada número) também é só do admin.
+  const seguro = semToken.map(({ proxyUsername, proxyPassword, proxyServer, ...n }) => n);
   return NextResponse.json(seguro);
 }
 

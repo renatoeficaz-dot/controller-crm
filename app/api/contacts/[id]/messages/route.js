@@ -76,6 +76,10 @@ export async function POST(req, { params }) {
   // por um WhatsApp diferente do que o cliente está falando. O usuário pode
   // escolher outro número no seletor do chat (payload.instance).
   const instanceHint = payload.instance || (await resolveInstanceForContact(id));
+  // Número que não existe (removido, nome errado) ia direto para a Evolution com um nome qualquer e falhava sem explicar.
+  if (payload.instance && !(await prisma.whatsappNumber.findFirst({ where: { instance: String(payload.instance) }, select: { id: true } }))) {
+    return NextResponse.json({ error: "Esse número de WhatsApp não existe mais. Escolha outro em \"Enviar por\"." }, { status: 400 });
+  }
 
   let result;
   let kind = "text";
@@ -149,20 +153,25 @@ export async function POST(req, { params }) {
   // Conversa fechada volta pra lista quando uma pessoa manda mensagem pro cliente.
   await prisma.contact.updateMany({ where: { id, chatArquivado: true }, data: { chatArquivado: false, chatVoltaEm: null } }).catch(() => {});
 
-  const message = await prisma.message.create({
-    data: {
-      enviadoPor: (user?.name || null),
-      contactId: id,
-      body: displayBody,
-      kind,
-      mediaUrl,
-      mimeType,
-      fileName,
-      fromMe: true,
-      status: result.simulated ? "simulado" : "enviado",
-      instance: instanceHint || null,
-      waMessageId,
-    },
+  const dadosMsg = {
+    enviadoPor: (user?.name || null),
+    contactId: id,
+    body: displayBody,
+    kind,
+    mediaUrl,
+    mimeType,
+    fileName,
+    fromMe: true,
+    status: result.simulated ? "simulado" : "enviado",
+    instance: instanceHint || null,
+    waMessageId,
+  };
+  // O eco do provedor (webhook "enviada pelo celular") pode chegar ANTES desta gravação com o mesmo id: a chave única derrubava a
+  // rota com erro 500 depois de a mensagem já ter saído — a pessoa via "falhou", mandava de novo e o cliente recebia duas vezes.
+  const message = await prisma.message.create({ data: dadosMsg }).catch(async (err) => {
+    if (err?.code !== "P2002" || !waMessageId) throw err;
+    const { status, ...resto } = dadosMsg;
+    return prisma.message.update({ where: { waMessageId }, data: { ...resto, waMessageId: undefined } });
   });
 
   return NextResponse.json({ message, simulated: !!result.simulated });

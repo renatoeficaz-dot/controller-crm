@@ -191,6 +191,15 @@ export async function DELETE(_req, { params }) {
     if (alvo?.role === "admin" && (await prisma.user.count({ where: { role: "admin" } })) <= 1) {
       return NextResponse.json({ error: "Esse é o único administrador: promova outra pessoa antes de excluí-lo." }, { status: 409 });
     }
+    // Leads e tarefas guardam o NOME do responsável: excluir a pessoa deixava esses leads sem dono válido (invisíveis para quem não é
+    // admin, fora dos relatórios por pessoa). Hoje há 34 leads de "Kabrito"/"kbrito", usuário que não existe mais.
+    if (alvo?.name) {
+      const [leads, tarefas] = await Promise.all([
+        prisma.contact.count({ where: { responsavel: alvo.name, excluidoEm: null } }),
+        prisma.task.count({ where: { responsavel: alvo.name, done: false } }).catch(() => 0),
+      ]);
+      if (leads || tarefas) return NextResponse.json({ error: `${alvo.name} ainda é responsável por ${leads} lead(s) e ${tarefas} tarefa(s) em aberto. Passe para outra pessoa antes de excluir.` }, { status: 409 });
+    }
     await prisma.user.delete({ where: { id } });
     registrarAuditoria({
       usuario: session?.name,

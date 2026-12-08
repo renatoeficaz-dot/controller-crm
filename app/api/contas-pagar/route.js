@@ -57,7 +57,8 @@ export async function POST(req) {
   const conta = await criarContaPagar({
     descricao: body.descricao.trim(),
     valor,
-    vencimento: new Date(body.vencimento + "T00:00:00.000Z"),
+    // Data com hora ("2026-12-08T10:00") virava "…T10:00T00:00" — data inválida e erro 500.
+    vencimento: new Date(String(body.vencimento).slice(0, 10) + "T00:00:00.000Z"),
     categoriaId: body.categoriaId,
     bancoId: body.bancoId,
     observacao: body.observacao,

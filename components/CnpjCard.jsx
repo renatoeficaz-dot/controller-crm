@@ -49,8 +49,8 @@ export default function CnpjCard({ contactId, cnpj, dadosIniciais, onPreencher }
             <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${ativa ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
               {dados.situacao || "Situação desconhecida"}
             </span>
-            {dados.situacaoDesde && <span className="text-slate-400"> desde {new Date(dados.situacaoDesde).toLocaleDateString("pt-BR")}</span>}
-            {dados.abertura && <span className="text-slate-400"> · aberta em {new Date(dados.abertura).toLocaleDateString("pt-BR")}</span>}
+            {dados.situacaoDesde && <span className="text-slate-400"> desde {dataSoDia(dados.situacaoDesde)}</span>}
+            {dados.abertura && <span className="text-slate-400"> · aberta em {dataSoDia(dados.abertura)}</span>}
           </p>
           <p><strong>{dados.razaoSocial}</strong>{dados.fantasia ? ` (${dados.fantasia})` : ""}</p>
           {dados.atividadePrincipal && <p><span className="text-slate-400">Atividade:</span> {dados.atividadePrincipal}</p>}
@@ -70,4 +70,10 @@ export default function CnpjCard({ contactId, cnpj, dadosIniciais, onPreencher }
       )}
     </div>
   );
+}
+
+// Data só com dia ("2020-01-15") é lida como meia-noite UTC e aparecia um dia ANTES no Brasil (14/01). Mostra o dia como veio.
+function dataSoDia(v) {
+  const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : new Date(v).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 }

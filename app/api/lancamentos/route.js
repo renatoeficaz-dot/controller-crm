@@ -121,8 +121,9 @@ export async function GET(req) {
 export async function POST(req) {
   const body = await lerCorpo(req);
   const type = body.type;
-  const amount = Number(body.amount);
-  if (!["entrada", "saida"].includes(type) || !amount || amount <= 0) {
+  // Valor com mais de 2 casas (10,005) ou "Infinity" passavam: o saldo das contas ficava com resto de centavo que nunca fechava.
+  const amount = Math.round(Number(body.amount) * 100) / 100;
+  if (!["entrada", "saida"].includes(type) || !Number.isFinite(amount) || amount <= 0 || amount > 10_000_000) {
     return NextResponse.json({ error: "Tipo (entrada/saida) e valor positivo obrigatórios." }, { status: 400 });
   }
   const dataLanc = dataDoForm(body.date);

@@ -45,7 +45,8 @@ export async function POST(req, { params }) {
   // direto em respostas.nome/respostas.telefone, não dentro de formCampos.
   const telDigits = onlyDigits(respostas?.telefone || "");
 
-  if (!telDigits || telDigits.length < 10) {
+  // Sem teto, qualquer sequência de dígitos (30, 50 números) virava um lead novo com telefone impossível de chamar.
+  if (!telDigits || telDigits.length < 10 || telDigits.length > 13) {
     return NextResponse.json({ error: "Informe um WhatsApp válido." }, { status: 400 });
   }
 
@@ -77,7 +78,8 @@ export async function POST(req, { params }) {
     // equipe tinha preenchido nele (renda, empresa, observação interna) com um
     // POST anônimo. Agora MESCLA — o que já existia só é trocado se a pessoa
     // realmente respondeu aquele campo.
-    const atuais = JSON.parse(contact.camposCustom || "{}");
+    let atuais = {};
+    try { atuais = JSON.parse(contact.camposCustom || "{}") || {}; } catch { atuais = {}; } // campo corrompido derrubava o envio com erro 500
     const novos = { ...atuais };
     // Lead que já existe: o formulário só PREENCHE o que está vazio, nunca troca o que a equipe já tem (quem soubesse o telefone de
     // um cliente conseguia reescrever os dados dele pelo link público).

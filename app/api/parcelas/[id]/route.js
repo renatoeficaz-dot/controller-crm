@@ -122,6 +122,16 @@ export async function PATCH(req, { params }) {
   if (!paid) {
     await prisma.especieMovimento.deleteMany({ where: { parcelaId: id, tipo: "recebido" } }).catch(() => {});
   }
+  // Correção de uma baixa em DINHEIRO já feita: o valor em mãos do cobrador ficava com o número antigo (ou continuava "em mãos"
+  // depois de trocar para Pix). Acerta o registro da espécie junto com a baixa.
+  if (paid && parcelaAtual.paid) {
+    if (parcela.formaPagamento === "dinheiro") {
+      const n = await prisma.especieMovimento.updateMany({ where: { parcelaId: id, tipo: "recebido" }, data: { valor: amountPago } }).catch(() => ({ count: 0 }));
+      if (!n.count) await prisma.especieMovimento.create({ data: { usuario: parcela.baixadoPor || "— sem responsável —", tipo: "recebido", valor: amountPago, parcelaId: id } }).catch(() => {});
+    } else {
+      await prisma.especieMovimento.deleteMany({ where: { parcelaId: id, tipo: "recebido" } }).catch(() => {});
+    }
+  }
   // Última parcela do ciclo paga → o lead vai sozinho para "Pago".
   if (paid && !parcelaAtual.paid) await moverParaPagoSeQuitado(parcela.contactId, user?.name);
   // Baixar a parcela conclui a tarefa de cobrança vinculada
@@ -165,7 +175,10 @@ export async function PATCH(req, { params }) {
     if (proprio) {
       // Correção de valor de uma baixa já feita (editar_valor_baixa): ajusta só o lançamento que essa rota criou.
       if (alvo > 0.01) await prisma.lancamento.update({ where: { id: proprio.id }, data: { amount: alvo } });
-      else await prisma.lancamento.delete({ where: { id: proprio.id } });
+      else {
+        await prisma.lancamento.delete({ where: { id: proprio.id } });
+        await (await import("@/lib/extratoLiberar")).liberarExtratoDosLancamentos([proprio.id]);
+      }
     } else if (alvo > 0.01) {
       const cfg = await prisma.config.findUnique({ where: { id: "singleton" } });
       await prisma.lancamento.create({
@@ -180,9 +193,9 @@ export async function PATCH(req, { params }) {
       });
     }
   } else {
-    await prisma.lancamento.deleteMany({
-      where: { parcelaId: parcela.id, description: { startsWith: `Parcela ${parcela.number}ª` } },
-    });
+    const apagar = await prisma.lancamento.findMany({ where: { parcelaId: parcela.id, description: { startsWith: `Parcela ${parcela.number}ª` } }, select: { id: true } });
+    await prisma.lancamento.deleteMany({ where: { id: { in: apagar.map((l) => l.id) } } });
+    await (await import("@/lib/extratoLiberar")).liberarExtratoDosLancamentos(apagar.map((l) => l.id));
   }
 
   // O score comportamental depende do histórico de pagamento — recalcula aqui

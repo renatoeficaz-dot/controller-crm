@@ -64,6 +64,11 @@ export async function POST(req) {
     const tp = await prisma.taskType.findUnique({ where: { id: body.tipoId }, select: { name: true } }).catch(() => null);
     if (tp && /^conferir pagamento$/i.test(tp.name)) body.responsavel = "gestor";
   }
+  // Tipo apagado derrubava a criação com erro 500; responsável fora da equipe criava tarefa que ninguém (além do admin) via.
+  if (body.tipoId && !(await prisma.taskType.count({ where: { id: String(body.tipoId) } }))) return NextResponse.json({ error: "Tipo de tarefa não encontrado." }, { status: 400 });
+  body.tipoId = body.tipoId ? String(body.tipoId) : null;
+  body.responsavel = texto(body.responsavel) || null;
+  if (body.responsavel && !(await prisma.user.count({ where: { name: body.responsavel } }))) return NextResponse.json({ error: "Responsável não encontrado na equipe." }, { status: 400 });
   if (rep && typeof body.dueDate === "string" && body.dueDate.length >= 10) {
     const passo = Math.floor(Number(rep.cadaMin));
     const dia = body.dueDate.slice(0, 10);

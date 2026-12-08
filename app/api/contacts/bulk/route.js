@@ -97,7 +97,10 @@ export async function POST(req) {
     return NextResponse.json({ ok: true, moved, skipped, motivos: Object.fromEntries(recusas) });
   }
 
-  if (action === "stage_antigo") {
+  // Caminho antigo de mudança de etapa em massa: nenhuma tela usa mais, e ele pulava as travas da mudança normal (CPF com calote,
+  // limite de capital do ciclo, motivo da Venda perdida). Qualquer usuário que chamasse a API direto passava por cima delas.
+  if (action === "stage_antigo") return NextResponse.json({ error: "Ação desativada: use a mudança de etapa normal." }, { status: 410 });
+  if (action === "stage_antigo_desativado") {
     const stage = await prisma.stage.findUnique({ where: { id: value } });
     if (!stage) return NextResponse.json({ error: "Coluna não encontrada." }, { status: 404 });
 

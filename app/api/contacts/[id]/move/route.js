@@ -43,7 +43,10 @@ async function mover(req, { params }) {
     const { id } = await params;
     const negado = await negarSeNaoPodeVerContato(id);
     if (negado) return negado;
-    const { stageId, forcar: forcarPedido, motivoPerda, emMassa } = await lerCorpo(req);
+    const corpoMove = await lerCorpo(req);
+    const { stageId, forcar: forcarPedido, emMassa } = corpoMove;
+    // Motivo da perda chegava cru: objeto/número quebrava a gravação (erro 500) e texto sem limite ia inteiro para o banco.
+    const motivoPerda = typeof corpoMove.motivoPerda === "string" ? corpoMove.motivoPerda.trim().slice(0, 200) || null : null;
     const session = await getSession();
     // Cargo direto no banco, não no cookie de sessão: o cookie grava o
     // cargo de quando a pessoa LOGOU (dura até 30 dias) — promovido a

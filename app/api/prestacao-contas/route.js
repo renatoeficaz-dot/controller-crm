@@ -28,12 +28,13 @@ export async function POST(req) {
 
   const { visitas, recebidoDinheiro, recebidoPix, observacao } = await lerCorpo(req);
   const dia = hojeUTC();
-  const data = {
-    visitas: visitas != null ? Number(visitas) : null,
-    recebidoDinheiro: recebidoDinheiro != null ? Number(recebidoDinheiro) : null,
-    recebidoPix: recebidoPix != null ? Number(recebidoPix) : null,
-    observacao: observacao || null,
-  };
+  // "abc" virava NaN (erro 500 no banco) e número negativo era aceito.
+  const num = (v) => (v == null || v === "" ? null : Number(String(v).replace(",", ".")));
+  const data = { visitas: num(visitas), recebidoDinheiro: num(recebidoDinheiro), recebidoPix: num(recebidoPix), observacao: observacao ? String(observacao).slice(0, 2000) : null };
+  for (const k of ["visitas", "recebidoDinheiro", "recebidoPix"]) {
+    if (data[k] != null && (!Number.isFinite(data[k]) || data[k] < 0)) return NextResponse.json({ error: "Valor inválido." }, { status: 400 });
+  }
+  if (data.visitas != null) data.visitas = Math.round(data.visitas);
 
   const registro = await prisma.prestacaoContas.upsert({
     where: { usuario_dia: { usuario: user.name, dia } },

@@ -46,6 +46,11 @@ export async function POST(req) {
   ]);
   if (!contatoOk) return NextResponse.json({ error: "Lead não encontrado." }, { status: 404 });
   if (!numeroOk) return NextResponse.json({ error: "Número de WhatsApp não encontrado." }, { status: 404 });
+  // Mensagem pronta apagada (id velho na tela) derrubava a rota com erro 500.
+  if (body.templateId && !(await prisma.messageTemplate.count({ where: { id: String(body.templateId) } }))) {
+    return NextResponse.json({ error: "Mensagem pronta não encontrada (pode ter sido apagada)." }, { status: 404 });
+  }
+  if (texto(body.corpo).length > 4000) return NextResponse.json({ error: "Texto muito longo (máx. 4000 caracteres)." }, { status: 400 });
 
   let midiaUrl = null;
   if (temMidiaPropria) {
