@@ -52,7 +52,7 @@ export default function ConnectionStatusBanner() {
       <span className="hidden sm:flex sm:items-center sm:gap-2 sm:flex-wrap">
         {desconectados.map((n) => (
           <span key={n.id} className="bg-red-700/60 rounded-full px-2 py-0.5">
-            {n.label} ({n.number}){n.state === "sem-chave" ? " — falta salvar a chave da D-API em Configurações → Tokens" : ""}
+            {n.label} ({n.number}){n.state === "sem-chave" ? " — falta salvar a chave da D-API em Configurações → IA (campo Chave de API — D-API)" : ""}
           </span>
         ))}
         {desconectados.some((n) => n.state !== "sem-chave") && <span className="text-red-100">— reconecte em Configurações → Números</span>}

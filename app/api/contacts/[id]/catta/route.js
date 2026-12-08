@@ -13,7 +13,7 @@ export async function POST(req, { params }) {
   if (!isAdmin(user)) return NextResponse.json({ error: "Só admin pode consultar a Catta." }, { status: 403 });
   const body = await req.json().catch(() => ({}));
   const r = await consultarDonosDoContato(id, { forcar: !!body.forcar });
-  if (r.motivo === "desligado") return NextResponse.json({ error: "A integração com a Catta está desligada ou sem chave (Configurações → Tokens)." }, { status: 400 });
+  if (r.motivo === "desligado") return NextResponse.json({ error: "A integração com a Catta está desligada ou sem chave (Configurações → IA (campo Chave de API — D-API))." }, { status: 400 });
   const referencias = await prisma.contatoReferencia.findMany({ where: { contactId: id }, orderBy: { createdAt: "asc" } });
   return NextResponse.json({ feito: r.feito, referencias });
 }

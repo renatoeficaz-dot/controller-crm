@@ -53,7 +53,7 @@ export async function POST(req, { params }) {
     if (!num.dapiSessionId) return NextResponse.json({ error: "Informe o ID da sessão da D-API (ex.: cobranca-sp)." }, { status: 400 });
     const { stateDapi } = await import("@/lib/dapiMsg");
     const st = await stateDapi(num);
-    if (st === "sem-chave") return NextResponse.json({ error: "A chave da D-API não está salva: cole em Configurações → Tokens e clique em \"Testar chave\"." }, { status: 400 });
+    if (st === "sem-chave") return NextResponse.json({ error: "A chave da D-API não está salva: cole em Configurações → IA (campo Chave de API — D-API) e clique em \"Testar chave\"." }, { status: 400 });
     if (st !== "open") return NextResponse.json({ error: "A sessão \"" + num.dapiSessionId + "\" não está conectada na D-API. Conecte pelo QR no painel da D-API e tente de novo." }, { status: 502 });
     const { configurarWebhookSessao } = await import("@/lib/dapi");
     const proto = (req.headers.get("x-forwarded-proto") || "https").split(",")[0].trim();
