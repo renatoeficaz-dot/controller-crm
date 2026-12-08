@@ -81,6 +81,9 @@ model Contact {
   telefoneContato    String?
   nomeContato        String?
   telefoneContato3   String?
+  // Outros números do próprio cliente (ex.: cadastro duplicado juntado): mensagem que chega deles cai NESTE cadastro, com o histórico.
+  // Lista separada por vírgula, só dígitos.
+  telefonesCliente   String?
   nomeContato3       String?
   // Lead vindo de um formulário instantâneo (Instant Form) da Meta (Facebook/
   // Instagram Lead Ads) — ver app/api/webhook/meta-leads. metaLeadId é único
