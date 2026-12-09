@@ -1098,6 +1098,9 @@ model WhatsappNumber {
   // rajada concentrada, que é outro padrão que o WhatsApp watch. null = sem teto.
   limiteEnviosHora Int?
 
+  // Pix automático deste número pausado até esta data (ex.: número recém-reconectado depois de restrição do WhatsApp).
+  pixPausadoAte DateTime?
+
   // Número padrão (só um por vez) — destacado na lista.
   padrao             Boolean            @default(false)
   // Rastreamento de conexão: usado pra mostrar "Conectado em ..." /
