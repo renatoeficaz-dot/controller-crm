@@ -248,6 +248,7 @@ export default function KanbanBoard() {
   const [estadoFiltro, setEstadoFiltro] = useState(""); // "" = todos; UF = só leads desse estado
   const [generoFiltro, setGeneroFiltro] = useState(""); // "" = todos; "masculino" | "feminino"
   const [tipoClienteFiltro, setTipoClienteFiltro] = useState(""); // "" = todos; "motoboy" | "uber" | "comerciante"
+  const [comportFiltro, setComportFiltro] = useState(""); // "" = todos; "bom" | "regular" | "ruim" | "sem" (score comportamental, lib/scoreComportamental.js)
   const [renovacaoFiltro, setRenovacaoFiltro] = useState(""); // "" = todos; "sim" = cicloAtual > 1; "nao" = 1º ciclo
   const [filtrosAbertos, setFiltrosAbertos] = useState(false); // modal com todos os filtros
   const [consultaCpfAberta, setConsultaCpfAberta] = useState(false);
@@ -506,6 +507,11 @@ export default function KanbanBoard() {
     if (estadoFiltro && c.estado !== estadoFiltro) return false;
     if (generoFiltro && c.genero !== generoFiltro) return false;
     if (tipoClienteFiltro && c.tipoCliente !== tipoClienteFiltro) return false;
+    if (comportFiltro) {
+      const sc = c.scoreComportamental;
+      const faixa = sc == null ? "sem" : sc >= 70 ? "bom" : sc >= 45 ? "regular" : "ruim";
+      if (faixa !== comportFiltro) return false;
+    }
     if (renovacaoFiltro === "sim" && (c.cicloAtual || 1) <= 1) return false;
     if (renovacaoFiltro === "nao" && (c.cicloAtual || 1) > 1) return false;
     if (tarefaFiltro && statusTarefas(c) !== tarefaFiltro) return false;
@@ -642,6 +648,7 @@ export default function KanbanBoard() {
     (generoFiltro ? 1 : 0) +
     (tipoClienteFiltro ? 1 : 0) +
     (renovacaoFiltro ? 1 : 0) +
+    (comportFiltro ? 1 : 0) +
     (tarefaFiltro ? 1 : 0) +
     etapaFiltro.length +
     (tempoFiltro ? 1 : 0) +
@@ -784,7 +791,7 @@ export default function KanbanBoard() {
                   <button
                     onClick={() => {
                       setFiltros([]); setRespFiltro(""); setTagFiltro(""); setEstadoFiltro("");
-                      setGeneroFiltro(""); setTipoClienteFiltro(""); setRenovacaoFiltro(""); setTarefaFiltro("");
+                      setGeneroFiltro(""); setTipoClienteFiltro(""); setRenovacaoFiltro(""); setComportFiltro(""); setTarefaFiltro("");
                       setEtapaFiltro([]); setTempoFiltro(""); setSemPagarFiltro(""); setSemMsgFiltro("");
                       setCriadoDeFiltro(""); setCriadoAteFiltro("");
                       setEtapaDeFiltro(""); setEtapaAteFiltro("");
@@ -918,6 +925,21 @@ export default function KanbanBoard() {
                   <option value="">Todos</option>
                   <option value="sim">Renovação (2º ciclo ou mais)</option>
                   <option value="nao">1º empréstimo</option>
+                </select>
+              </label>
+
+              <label className="block col-span-2">
+                <span className="text-xs text-slate-400">Como paga</span>
+                <select
+                  value={comportFiltro}
+                  onChange={(e) => setComportFiltro(e.target.value)}
+                  className="mt-1 w-full text-sm border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white outline-none focus:border-emerald-400"
+                >
+                  <option value="">Todos</option>
+                  <option value="bom">Sempre pagou certinho (nota 70+)</option>
+                  <option value="regular">Mais ou menos (nota 45 a 69)</option>
+                  <option value="ruim">Paga, mas dá dor de cabeça (nota abaixo de 45)</option>
+                  <option value="sem">Sem histórico de pagamento</option>
                 </select>
               </label>
               </div>
