@@ -248,7 +248,7 @@ export default function KanbanBoard() {
   const [estadoFiltro, setEstadoFiltro] = useState(""); // "" = todos; UF = só leads desse estado
   const [generoFiltro, setGeneroFiltro] = useState(""); // "" = todos; "masculino" | "feminino"
   const [tipoClienteFiltro, setTipoClienteFiltro] = useState(""); // "" = todos; "motoboy" | "uber" | "comerciante"
-  const [comportFiltro, setComportFiltro] = useState(""); // "" = todos; "bom" | "regular" | "ruim" | "sem" (score comportamental, lib/scoreComportamental.js)
+  const [comportFiltro, setComportFiltro] = useState(""); // "" = todos; "90" = 90 a 100, "80" = 80 a 89 ... "0" = 0 a 9; "sem" = sem nota (score comportamental, lib/scoreComportamental.js)
   const [renovacaoFiltro, setRenovacaoFiltro] = useState(""); // "" = todos; "sim" = cicloAtual > 1; "nao" = 1º ciclo
   const [filtrosAbertos, setFiltrosAbertos] = useState(false); // modal com todos os filtros
   const [consultaCpfAberta, setConsultaCpfAberta] = useState(false);
@@ -509,8 +509,11 @@ export default function KanbanBoard() {
     if (tipoClienteFiltro && c.tipoCliente !== tipoClienteFiltro) return false;
     if (comportFiltro) {
       const sc = c.scoreComportamental;
-      const faixa = sc == null ? "sem" : sc >= 70 ? "bom" : sc >= 45 ? "regular" : "ruim";
-      if (faixa !== comportFiltro) return false;
+      if (comportFiltro === "sem") { if (sc != null) return false; }
+      else {
+        const ini = Number(comportFiltro);
+        if (sc == null || sc < ini || sc > (ini === 90 ? 100 : ini + 9)) return false;
+      }
     }
     if (renovacaoFiltro === "sim" && (c.cicloAtual || 1) <= 1) return false;
     if (renovacaoFiltro === "nao" && (c.cicloAtual || 1) > 1) return false;
@@ -929,17 +932,17 @@ export default function KanbanBoard() {
               </label>
 
               <label className="block col-span-2">
-                <span className="text-xs text-slate-400">Como paga</span>
+                <span className="text-xs text-slate-400">Pontuação de pagamento (0 a 100)</span>
                 <select
                   value={comportFiltro}
                   onChange={(e) => setComportFiltro(e.target.value)}
                   className="mt-1 w-full text-sm border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white outline-none focus:border-emerald-400"
                 >
                   <option value="">Todos</option>
-                  <option value="bom">Sempre pagou certinho (nota 70+)</option>
-                  <option value="regular">Mais ou menos (nota 45 a 69)</option>
-                  <option value="ruim">Paga, mas dá dor de cabeça (nota abaixo de 45)</option>
-                  <option value="sem">Sem histórico de pagamento</option>
+                  {[90, 80, 70, 60, 50, 40, 30, 20, 10, 0].map((n) => (
+                    <option key={n} value={String(n)}>{n === 90 ? "90 a 100" : `${n} a ${n + 9}`}</option>
+                  ))}
+                  <option value="sem">Sem nota (sem histórico)</option>
                 </select>
               </label>
               </div>
@@ -1446,6 +1449,14 @@ export default function KanbanBoard() {
                                   title={{ uber: "Uber", motoboy: "Motoboy", comerciante: "Comerciante" }[c.tipoCliente] || c.tipoCliente}
                                 >
                                   {{ uber: "U", motoboy: "M", comerciante: "C" }[c.tipoCliente] || "?"}
+                                </span>
+                              )}
+                              {c.scoreComportamental != null && (
+                                <span
+                                  className={`px-1 h-4 flex items-center text-[9px] font-bold rounded shrink-0 ${c.scoreComportamental >= 70 ? "bg-emerald-100 text-emerald-700" : c.scoreComportamental >= 45 ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700"}`}
+                                  title={`Pontuação de pagamento: ${c.scoreComportamental}/100`}
+                                >
+                                  {c.scoreComportamental}
                                 </span>
                               )}
                             </span>
