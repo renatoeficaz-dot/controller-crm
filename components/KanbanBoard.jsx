@@ -1410,6 +1410,11 @@ export default function KanbanBoard() {
                           </>,
                           document.body
                         )}
+                        {stage.name === "Liberação pagamento" && Number(c.valorCapital) > 0 && (
+                          <div className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 bg-sky-50 border border-sky-200 rounded-md px-1.5 py-0.5" title="Valor do capital a liberar">
+                            Liberar {money(Number(c.valorCapital))}
+                          </div>
+                        )}
                         {(c.tags || []).length > 0 && (
                           <div className="flex flex-wrap gap-1 mt-1.5">
                             {c.tags.map((t) => (
