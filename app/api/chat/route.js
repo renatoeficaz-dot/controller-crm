@@ -74,6 +74,7 @@ async function montarLista(user, mostrarArquivadas) {
       ultimoPagamentoEm: true,
       numeroCobranca: true, // "Cobrando por": o botão Ligar da lista já respeita antes de o lead carregar
       cicloAtual: true,
+      scoreComportamental: true,
       chatFixado: true,
       chatArquivado: true,
       tasks: { where: { done: false }, select: { dueDate: true } }, // só as datas, pro filtro de tarefas
@@ -118,6 +119,7 @@ async function montarLista(user, mostrarArquivadas) {
       parcelas: c.parcelas,
       ultimoPagamentoEm: c.ultimoPagamentoEm,
       cicloAtual: c.cicloAtual,
+      scoreComportamental: c.scoreComportamental ?? null,
       numeroCobranca: c.numeroCobranca || null,
       chatFixado: c.chatFixado,
       chatArquivado: c.chatArquivado,

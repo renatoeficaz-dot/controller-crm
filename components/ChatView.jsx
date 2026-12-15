@@ -329,6 +329,7 @@ export default function ChatView() {
   const [salvandoVenc, setSalvandoVenc] = useState(false);
   // A lista tem milhares de conversas: desenhar todas travava a tela (cada tecla digitada redesenhava tudo). Mostra em lotes.
   const [limiteLista, setLimiteLista] = useState(80);
+  const [comportFiltro, setComportFiltro] = useState(""); // pontuação de pagamento: "" | "90" | "80" ... "0" | "sem"
   const [tarefaFiltro, setTarefaFiltro] = useState(""); // "" | "com" | "sem" | "atrasada" | "hoje" | "futura"
   const [stageFiltro, setStageFiltro] = useState([]); // várias etapas ao mesmo tempo (lista de ids; vazia = todas)
   // "" = todas | "naolidas" | "semresposta" | "ambas" (notificadas E sem resposta)
@@ -610,7 +611,7 @@ export default function ChatView() {
   }
 
   const chatFiltrosAtivosCount =
-    (statusFiltro ? 1 : 0) + (semPagarFiltro ? 1 : 0) + (stageFiltro.length ? 1 : 0) + (tagFiltro ? 1 : 0) + (instanceFiltro ? 1 : 0) + (filtroMsgs ? 1 : 0) + (tarefaFiltro ? 1 : 0) + (enviadaFiltro ? 1 : 0) + (recebidaFiltro ? 1 : 0);
+    (statusFiltro ? 1 : 0) + (semPagarFiltro ? 1 : 0) + (stageFiltro.length ? 1 : 0) + (tagFiltro ? 1 : 0) + (instanceFiltro ? 1 : 0) + (filtroMsgs ? 1 : 0) + (tarefaFiltro ? 1 : 0) + (comportFiltro ? 1 : 0) + (enviadaFiltro ? 1 : 0) + (recebidaFiltro ? 1 : 0);
 
   // Filtros da lista lembrados no navegador: o chat abre sempre com o último filtro escolhido (busca e "arquivadas" não entram).
   const [filtrosCarregados, setFiltrosCarregados] = useState(false);
@@ -620,6 +621,7 @@ export default function ChatView() {
       if (f && typeof f === "object") {
         if (typeof f.statusFiltro === "string") setStatusFiltro(f.statusFiltro);
         if (typeof f.tarefaFiltro === "string") setTarefaFiltro(f.tarefaFiltro);
+        if (typeof f.comportFiltro === "string") setComportFiltro(f.comportFiltro);
         if (typeof f.tagFiltro === "string") setTagFiltro(f.tagFiltro);
         if (Array.isArray(f.stageFiltro)) setStageFiltro(f.stageFiltro.filter((x) => typeof x === "string"));
         else if (typeof f.stageFiltro === "string" && f.stageFiltro) setStageFiltro([f.stageFiltro]); // formato antigo (uma etapa só)
@@ -635,11 +637,11 @@ export default function ChatView() {
   useEffect(() => {
     if (!filtrosCarregados) return;
     try {
-      localStorage.setItem("chat:filtros", JSON.stringify({ statusFiltro, tarefaFiltro, tagFiltro, stageFiltro, filtroMsgs, enviadaFiltro, recebidaFiltro, instanceFiltro, ordem }));
+      localStorage.setItem("chat:filtros", JSON.stringify({ statusFiltro, tarefaFiltro, comportFiltro, tagFiltro, stageFiltro, filtroMsgs, enviadaFiltro, recebidaFiltro, instanceFiltro, ordem }));
     } catch {}
-  }, [filtrosCarregados, statusFiltro, tarefaFiltro, tagFiltro, stageFiltro, filtroMsgs, enviadaFiltro, recebidaFiltro, instanceFiltro, ordem]);
+  }, [filtrosCarregados, statusFiltro, tarefaFiltro, comportFiltro, tagFiltro, stageFiltro, filtroMsgs, enviadaFiltro, recebidaFiltro, instanceFiltro, ordem]);
 
-  useEffect(() => { setLimiteLista(80); }, [busca, statusFiltro, tarefaFiltro, tagFiltro, stageFiltro, instanceFiltro, filtroMsgs, enviadaFiltro, recebidaFiltro, ordem, mostrarArquivadas, modoBusca]);
+  useEffect(() => { setLimiteLista(80); }, [busca, statusFiltro, tarefaFiltro, comportFiltro, tagFiltro, stageFiltro, instanceFiltro, filtroMsgs, enviadaFiltro, recebidaFiltro, ordem, mostrarArquivadas, modoBusca]);
 
   const conversasFiltradas = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -660,6 +662,11 @@ export default function ChatView() {
       if (tarefaFiltro) {
         const st = statusTarefas(c);
         if (tarefaFiltro === "com" ? st === "sem" : st !== tarefaFiltro) return false;
+      }
+      if (comportFiltro) {
+        const sc = c.scoreComportamental;
+        if (comportFiltro === "sem") { if (sc != null) return false; }
+        else { const ini = Number(comportFiltro); if (sc == null || sc < ini || sc > (ini === 90 ? 100 : ini + 9)) return false; }
       }
       if (tagFiltro && !(c.tags || []).some((t) => t.id === tagFiltro)) return false;
       if (stageFiltro.length && !stageFiltro.includes(c.stageId)) return false;
@@ -684,7 +691,7 @@ export default function ChatView() {
       });
     }
     return out;
-  }, [conversations, busca, statusFiltro, semPagarFiltro, tarefaFiltro, tagFiltro, stageFiltro, instanceFiltro, filtroMsgs, enviadaFiltro, recebidaFiltro, ordem]);
+  }, [conversations, busca, statusFiltro, semPagarFiltro, tarefaFiltro, comportFiltro, tagFiltro, stageFiltro, instanceFiltro, filtroMsgs, enviadaFiltro, recebidaFiltro, ordem]);
 
   const loadTasks = useCallback(async () => {
     if (!selectedId) return;
@@ -1517,7 +1524,7 @@ export default function ChatView() {
                 <div className="flex items-center gap-3">
                   {chatFiltrosAtivosCount > 0 && (
                     <button
-                      onClick={() => { setStatusFiltro(""); setSemPagarFiltro(""); setStageFiltro([]); setTagFiltro(""); setInstanceFiltro(""); setFiltroMsgs(""); setTarefaFiltro(""); setEnviadaFiltro(""); setRecebidaFiltro(""); }}
+                      onClick={() => { setStatusFiltro(""); setSemPagarFiltro(""); setStageFiltro([]); setTagFiltro(""); setInstanceFiltro(""); setFiltroMsgs(""); setTarefaFiltro(""); setComportFiltro(""); setEnviadaFiltro(""); setRecebidaFiltro(""); }}
                       className="text-xs text-red-400 hover:text-red-600"
                     >
                       Limpar tudo
@@ -1634,6 +1641,21 @@ export default function ChatView() {
                     })}
                   </div>
                 </div>
+
+                <label className="block">
+                  <span className="text-xs text-slate-400">Pontuação de pagamento (0 a 100)</span>
+                  <select
+                    value={comportFiltro}
+                    onChange={(e) => setComportFiltro(e.target.value)}
+                    className="mt-1 w-full text-sm border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white outline-none focus:border-emerald-400"
+                  >
+                    <option value="">Todas as pontuações</option>
+                    {[90, 80, 70, 60, 50, 40, 30, 20, 10, 0].map((ini) => (
+                      <option key={ini} value={String(ini)}>{ini} a {ini === 90 ? 100 : ini + 9}</option>
+                    ))}
+                    <option value="sem">Sem nota (sem histórico)</option>
+                  </select>
+                </label>
 
                 <label className="block">
                   <span className="text-xs text-slate-400">Etiqueta</span>

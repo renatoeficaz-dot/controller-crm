@@ -1215,6 +1215,13 @@ export default function KanbanBoard() {
                       )}
                     </div>
                   </div>
+                  {stage.name === "Liberação pagamento" && (
+                    <div className="pl-[18px]">
+                      <p className="text-xs text-sky-700 font-medium" title="Soma do Valor do capital dos cards desta coluna (respeita os filtros)">
+                        A liberar: {money(visiveis.reduce((s, c) => s + (Number(c.valorCapital) || 0), 0))}
+                      </p>
+                    </div>
+                  )}
                   {stage.name === "Pago" && (
                     <div className="pl-[18px]">
                       <p className="text-xs text-emerald-700 font-medium">Recebido: {money(totalRecebido)}</p>
