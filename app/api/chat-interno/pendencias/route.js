@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
+import { corteDe } from "@/lib/corteChatInterno";
 
 // Tudo que estão esperando ESTE usuário resolver, de todas as conversas.
 // O contador sozinho não dizia o que era — a pessoa tinha que abrir conversa
@@ -13,7 +14,7 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
 
   const pendencias = await prisma.mensagemInterna.findMany({
-    where: { atribuidoAId: user.id, resolvido: false, apagada: false },
+    where: { atribuidoAId: user.id, resolvido: false, apagada: false, ...(corteDe(user.id) ? { NOT: { conversaId: corteDe(user.id).conversaId, createdAt: { lt: corteDe(user.id).desde } } } : {}) },
     orderBy: { createdAt: "asc" },
     take: 100,
     include: {

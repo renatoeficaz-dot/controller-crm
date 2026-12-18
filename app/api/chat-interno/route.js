@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { corteDe } from "@/lib/corteChatInterno";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { lerCorpo, texto } from "@/lib/corpo";
@@ -65,7 +66,7 @@ export async function GET() {
         titulo: tituloPara(c, user.id),
         grupo: c.grupo,
         membros: c.membros.map((m) => ({ id: m.user.id, name: m.user.name })),
-        ultimaMensagem: c.mensagens[0]
+        ultimaMensagem: c.mensagens[0] && !(corteDe(user.id, c.id) && c.mensagens[0].createdAt < corteDe(user.id, c.id).desde)
           ? {
               body: c.mensagens[0].body || (c.mensagens[0].contact ? `📋 ${c.mensagens[0].contact.name}` : ""),
               autor: c.mensagens[0].autor?.name,

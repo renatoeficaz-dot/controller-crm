@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser, isAdmin } from "@/lib/session";
 import { lerCorpo, texto } from "@/lib/corpo";
 import { saveMediaBuffer } from "@/lib/mediaStorage";
+import { corteDe } from "@/lib/corteChatInterno";
 
 // Só quem é membro enxerga/escreve na conversa — sem isso bastava trocar o id
 // na URL pra ler a conversa dos outros.
@@ -60,6 +61,7 @@ export async function GET(_req, { params }) {
   const membro = await membroOuNulo(id, user.id);
   if (!membro) return NextResponse.json({ error: "Sem acesso a essa conversa." }, { status: 403 });
 
+  const corte = corteDe(user.id, id);
   const [conversa, mensagens] = await Promise.all([
     prisma.conversaInterna.findUnique({
       where: { id },
@@ -67,7 +69,7 @@ export async function GET(_req, { params }) {
     }),
     // As 300 MAIS RECENTES (antes eram as 300 mais antigas: conversa longa parava de mostrar mensagem e print novos).
     prisma.mensagemInterna.findMany({
-      where: { conversaId: id },
+      where: { conversaId: id, ...(corte ? { createdAt: { gte: corte.desde } } : {}) },
       orderBy: { createdAt: "desc" },
       take: 300,
       include: INCLUI_MENSAGEM,
@@ -93,6 +95,7 @@ export async function GET(_req, { params }) {
     // saber, mensagem a mensagem, se os OUTROS participantes já leram (✓✓).
     membros: conversa.membros.map((m) => ({ id: m.user.id, name: m.user.name, lidoAte: m.lidoAte })),
     mensagens,
+    ...(corte ? { historicoOculto: true } : {}),
   });
 }
 

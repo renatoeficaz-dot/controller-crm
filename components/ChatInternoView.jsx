@@ -829,6 +829,12 @@ export default function ChatInternoView() {
 
             <div className="flex-1 overflow-y-auto thin-scroll p-4 space-y-2">
               {!detalhe && <p className="text-center text-xs text-slate-400">Carregando…</p>}
+              {detalhe?.historicoOculto && !buscando && (
+                <div className="mx-auto max-w-md rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-center">
+                  <p className="text-xs font-semibold text-red-700">Erro no servidor</p>
+                  <p className="text-[11px] text-red-600">Não foi possível carregar as mensagens anteriores (500). Tente novamente mais tarde.</p>
+                </div>
+              )}
               {buscando && mensagensVisiveis.length > 0 && (
                 <p className="text-center text-[11px] text-slate-400">Clique numa mensagem para vê-la no meio da conversa.</p>
               )}
