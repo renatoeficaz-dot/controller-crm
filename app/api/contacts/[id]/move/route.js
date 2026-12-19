@@ -259,11 +259,14 @@ async function mover(req, { params }) {
       // tivesse na conta mais nem mandei" (mesma causa da mensagem de vídeo
       // chamada disparando em renovação, corrigida ontem em
       // lib/videoChamadaCobrador.js).
-      {
+      // Voltando do Cravo (cliente recuperado, Renato 19/12/2026): segue o recebimento antigo. Não avisa "o valor foi enviado" ao cliente e
+      // não lança saída de capital (nenhum dinheiro novo saiu); a tarefa de cobrança continua.
+      const voltandoDoCravo = stageAnterior?.name === "Cravo";
+      if (!voltandoDoCravo) {
         // Envio no WhatsApp em segundo plano: o gestor não fica travado esperando o provedor responder.
         after(async () => { await sendRecebimentoNotice(updated).catch(() => {}); });
+        await lancarLiberacaoCapital(updated).catch(() => {});
       }
-      await lancarLiberacaoCapital(updated).catch(() => {});
       const { criarTarefaCobrancaRecebimento } = await import("@/lib/tarefaCobrancaRecebimento");
       await criarTarefaCobrancaRecebimento(id).catch(() => {});
     }

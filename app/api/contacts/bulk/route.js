@@ -149,8 +149,11 @@ export async function POST(req) {
         if (updated.valorCapital && updated.pagamentoCapital && aindaSemPlano) {
           await regenerarParcelas(id);
         }
-        await sendRecebimentoNotice(updated).catch(() => {});
-        await lancarLiberacaoCapital(updated).catch(() => {});
+        // Voltando do Cravo (cliente recuperado): segue o recebimento antigo, sem aviso de "valor enviado" e sem saída de capital.
+        if (contact.stage?.name !== "Cravo") {
+          await sendRecebimentoNotice(updated).catch(() => {});
+          await lancarLiberacaoCapital(updated).catch(() => {});
+        }
         const { criarTarefaCobrancaRecebimento } = await import("@/lib/tarefaCobrancaRecebimento");
         await criarTarefaCobrancaRecebimento(id).catch(() => {});
         moved++;
