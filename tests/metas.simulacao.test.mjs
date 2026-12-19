@@ -203,7 +203,7 @@ function limiares(d, hojeDia) {
   const [lm, ld, lx] = cfg.lib;
   const fator = dowDe(d) === 6 ? 0.5 : 1;
   return {
-    rec: [r2((b.total * pm) / 100), r2((b.total * pd) / 100), r2((b.total * px) / 100)],
+    rec: [r2((b.total * pm * fator) / 100), r2((b.total * pd * fator) / 100), r2((b.total * px * fator) / 100)], // sábado: metade (Renato, 18/12/2026)
     lib: [r2((b.capital * lm * fator) / 100), r2((b.capital * ld * fator) / 100), r2((b.capital * lx * fator) / 100)],
   };
 }
