@@ -4,7 +4,7 @@ import { lerCorpo, ehNaoEncontrado, respostaNaoEncontrado, texto } from "@/lib/c
 
 // Edita uma etapa (ex.: nome, cor, responsável automático)
 // Etapas que o sistema procura pelo NOME (régua, metas, IA, comissão, relatórios...): renomear ou apagar quebrava tudo isso em silêncio.
-const ETAPAS_DO_SISTEMA = ["Novo", "Em conversa", "Documentação", "Análise", "Vídeo chamada", "Liberação pagamento", "Recebimento", "Pago", "Cravo", "Venda perdida", "Aguardando Cobrador", "Renovação"];
+const ETAPAS_DO_SISTEMA = ["Novo", "Fornecedor", "Em conversa", "Documentação", "Análise", "Vídeo chamada", "Liberação pagamento", "Recebimento", "Pago", "Cravo", "Venda perdida", "Aguardando Cobrador", "Renovação"];
 
 export async function PATCH(req, { params }) {
   try {
